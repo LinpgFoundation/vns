@@ -17,3 +17,25 @@ The `[label]` tag is used to create a reference point within the dialogue script
 ```
 
 In this example, `jump_point1` serves as a reference label that can be used later to direct the conversation flow to this specific part of the script.
+
+### Continuing into a label
+
+A label does not stop the dialogue above it. Unless there is an `[end]` or a `[jump]` before the label, the story will continue into it.
+
+```vns
+Alice:
+- What should we do?
+
+[option]Look around->look_around
+[option]Leave->leave
+
+[label]look_around
+Alice:
+- There is nothing here.
+
+[label]leave
+Alice:
+- Let's go.
+```
+
+In this example, players who choose "Look around" will also continue to "Let's go." afterward. Add an `[end]` above `[label]leave` if they should not.

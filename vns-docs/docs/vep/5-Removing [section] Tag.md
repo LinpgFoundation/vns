@@ -114,6 +114,8 @@ A section also started without any background image, background music, or charac
 [hide]*
 ```
 
+If a section does not have any dialogue in it, then remove the tag instead, because there is nothing for a `[label]` to point to.
+
 ### Compiler Behavior
 The VNS 3.0 compiler will emit an error when encountering the `[section]` tag, with a message indicating:
 - If there is no dialogue before the tag (the first section): Remove the tag, as dialogues start with "head" automatically

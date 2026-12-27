@@ -26,7 +26,7 @@ void Number::subtract(const Number &o)
         value = (std::holds_alternative<float>(value) ? std::get<float>(value) : static_cast<float>(std::get<int>(
                 value))) -
                 (std::holds_alternative<float>(o.value) ? std::get<float>(o.value) : static_cast<float>(std::get<int>(
-                        value)));
+                        o.value)));
     } else
     {
         // If both values are ints, perform int subtraction.
@@ -42,7 +42,7 @@ void Number::multiply(const Number &o)
         value = (std::holds_alternative<float>(value) ? std::get<float>(value) : static_cast<float>(std::get<int>(
                 value))) *
                 (std::holds_alternative<float>(o.value) ? std::get<float>(o.value) : static_cast<float>(std::get<int>(
-                        value)));
+                        o.value)));
     } else
     {
         // If both values are ints, perform int multiplication.
@@ -58,11 +58,16 @@ void Number::divide(const Number &o)
         value = (std::holds_alternative<float>(value) ? std::get<float>(value) : static_cast<float>(std::get<int>(
                 value))) /
                 (std::holds_alternative<float>(o.value) ? std::get<float>(o.value) : static_cast<float>(std::get<int>(
-                        value)));
+                        o.value)));
     } else
     {
         // Check if the division results in a non-integer value when both are ints
         const int dividend = std::get<int>(value);
+        // An int divided by zero will crash the program on x86
+        if (std::get<int>(o.value) == 0)
+        {
+            throw std::runtime_error("You cannot divide a number by zero");
+        }
         if (const int divisor = std::get<int>(o.value); dividend % divisor == 0) {
             // Division results in an integer value
             value = dividend / divisor;
@@ -80,6 +85,11 @@ void Number::mod(const Number &o)
     if (std::holds_alternative<float>(value) || std::holds_alternative<float>(o.value))
     {
         throw std::runtime_error("You can only perform modulus operation on two integers");
+    }
+    // Same as divide, this will crash the program on x86
+    if (std::get<int>(o.value) == 0)
+    {
+        throw std::runtime_error("You cannot perform modulus operation by zero");
     }
     // If both values are ints, perform int mod.
     value = std::get<int>(value) % std::get<int>(o.value);

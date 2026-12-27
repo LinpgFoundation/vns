@@ -34,12 +34,18 @@ void Tests::TestBasicFunctions()
     assert(!is_version_compatible("!>=", VERSION + 1, REVISION));
 }
 
+DialoguesManager Tests::Compile(const std::string& script)
+{
+    ScriptProcessor processor;
+    processor.process("[id]1\n[language]English\n" + script);
+    return processor.get_output();
+}
+
 std::string Tests::GetCompileError(const std::string& script)
 {
     try
     {
-        ScriptProcessor processor;
-        processor.process("[id]1\n[language]English\n" + script);
+        Compile(script);
     }
     catch (const std::runtime_error& e)
     {
@@ -185,9 +191,7 @@ void Tests::TestRemovedSyntax()
     // any section after that should be replaced, even if the first one has already been removed
     assert(FailsToCompileWith(dialogue + "[section]second" + dialogue, "Use [label] instead"));
     // the replacement should keep the dialogues apart, just like a section
-    ScriptProcessor processor;
-    processor.process("[id]1\n[language]English" + dialogue + "[end]\n[label]second" + dialogue);
-    DialoguesManager migrated = processor.get_output();
+    DialoguesManager migrated = Compile(dialogue + "[end]\n[label]second" + dialogue);
     assert(!migrated.get_dialogue("head").has_next());
     assert(!migrated.get_dialogue("second").has_previous());
     // global variables should be rejected no matter which side they are on (VEP 6)
@@ -518,6 +522,78 @@ void Tests::TestBranching()
     assert(!test_dialogues_manager.get_current()->has_next());
 }
 
+void Tests::TestExpressions()
+{
+    const std::vector<std::pair<std::string, event_data_t>> expected_results = {
+        // it should not matter whether the float or the int comes first
+        {"x = 1.5 + 2", 3.5f}, {"x = 1.5 - 2", -0.5f}, {"x = 1.5 * 2", 3.0f}, {"x = 1.5 / 2", 0.75f},
+        {"x = 2 + 1.5", 3.5f}, {"x = 2 - 1.5", 0.5f}, {"x = 2 * 1.5", 3.0f}, {"x = 3 / 1.5", 2.0f},
+        // dividing two ints can also give a float
+        {"x = 10 / 4 * 2", 5.0f}, {"x = 10 / 4 - 1", 1.5f},
+        // same for changing a variable that already exists
+        {"x = 1.5\nx += 2", 3.5f}, {"x = 1.5\nx -= 2", -0.5f}, {"x = 1.5\nx *= 2", 3.0f}, {"x = 1.5\nx /= 2", 0.75f},
+        // ints should stay as ints
+        {"x = 7 - 2 * 3", 1}, {"x = 8 / 2", 4}
+    };
+    for (const auto& [lines, expected_result] : expected_results)
+    {
+        DialoguesManager test_dialogues_manager;
+        test_dialogues_manager.update(Compile(lines + "\nAlice:\n- Hi").to_map());
+        assert(test_dialogues_manager.get_variable("x") == expected_result);
+    }
+    // dividing an int by zero should be reported like any other error, instead of crashing the program
+    for (const std::string lines : {"x = 5 / 0", "x = 5 % 0", "x = 5\nx /= 0", "x = 5\nx %= 0"})
+    {
+        std::string error;
+        try
+        {
+            DialoguesManager test_dialogues_manager;
+            test_dialogues_manager.update(Compile(lines + "\nAlice:\n- Hi").to_map());
+        }
+        catch (const std::runtime_error& e)
+        {
+            error = e.what();
+        }
+        assert(error.find("by zero") != std::string::npos);
+    }
+}
+
+void Tests::TestKeepingChoices()
+{
+    // the choices should still be there, no matter which tag comes after them
+    for (const std::string tag : {"", "[end]\n", "[scene]bg.png\n"})
+    {
+        DialoguesManager output = Compile("Alice:\n- Hi\n[option]A->a\n[option]B->b\n" + tag +
+            "[label]a\nAlice:\n- A\n[end]\n[label]b\nAlice:\n- B");
+        const DialogueNext& choices = output.get_dialogue("head").next;
+        assert(choices.has_type("options"));
+        assert(choices.get_targets().size() == 2);
+        assert(choices.contains_target("a"));
+        assert(choices.contains_target("b"));
+        // the tag should also do what it is supposed to do
+        assert(output.get_dialogue("a").background_image == (tag.starts_with("[scene]") ? "bg.png" : ""));
+    }
+}
+
+void Tests::TestContinuingIntoLabel()
+{
+    // merge is targeted by a, which should not stop b from continuing into it
+    const std::string before_merge = "Alice:\n- Hi\n[option]A->a\n[option]B->b\n"
+        "[label]a\nAlice:\n- A\n[jump]merge\n[label]b\nAlice:\n- B\n";
+    const std::string merge = "[label]merge\nAlice:\n- Merge";
+    DialoguesManager output = Compile(before_merge + merge);
+    assert(output.get_dialogue("a").next.get_target() == "merge");
+    assert(output.get_dialogue("b").next.get_target() == "merge");
+    assert(!output.get_dialogue("merge").has_next());
+    // the choices should not be affected by the label right below them
+    assert(output.get_dialogue("head").next.has_type("options"));
+    assert(output.get_dialogue("head").next.get_targets().size() == 2);
+    // it should only stop when there is an [end]
+    output = Compile(before_merge + "[end]\n" + merge);
+    assert(output.get_dialogue("a").next.get_target() == "merge");
+    assert(!output.get_dialogue("b").has_next());
+}
+
 void Tests::TestAll()
 {
     std::cout << "- Test basic functions\n";
@@ -543,6 +619,12 @@ void Tests::TestAll()
     TestCompiler();
     std::cout << "- Test branching\n";
     TestBranching();
+    std::cout << "- Test keeping choices\n";
+    TestKeepingChoices();
+    std::cout << "- Test continuing into label\n";
+    TestContinuingIntoLabel();
+    std::cout << "- Test expressions\n";
+    TestExpressions();
     std::cout << "- Test Dialogues Manager\n";
     TestDialoguesManager();
     std::cout << "- Test loading another script\n";

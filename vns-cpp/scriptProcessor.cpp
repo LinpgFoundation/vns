@@ -300,7 +300,12 @@ void ScriptProcessor::convert(const size_t starting_index)
             {
                 if (!previous_.empty())
                 {
-                    output_.get_dialogue(previous_).remove_next();
+                    // the choices have to be kept, because they are the only way to get to the branches
+                    if (Dialogue& previous_dialogue = output_.get_dialogue(previous_); !previous_dialogue.next.
+                        has_multi_targets())
+                    {
+                        previous_dialogue.remove_next();
+                    }
                     previous_.clear();
                 }
             }
@@ -310,12 +315,9 @@ void ScriptProcessor::convert(const size_t starting_index)
                 {
                     terminated("Cannot use scene tag when there is not previous dialogue.", line_index);
                 }
-                if (Dialogue& previous_dialogue = output_.get_dialogue(previous_); previous_dialogue.next.
+                // choices have to stay as options, because going to a new scene only works with a single target
+                if (Dialogue& previous_dialogue = output_.get_dialogue(previous_); !previous_dialogue.next.
                     has_multi_targets())
-                {
-                    previous_dialogue.set_next("scene", previous_dialogue.next.get_targets());
-                }
-                else
                 {
                     previous_dialogue.set_next("scene", previous_dialogue.next.get_target());
                 }
@@ -446,6 +448,15 @@ void ScriptProcessor::convert(const size_t starting_index)
             // update previous_ if it is supposed to be part of the branching operation
             if (branches_.contains(dialog_associate_key_[line_index]))
             {
+                // the dialogue above should still continue into this one, unless it has ended, jumped, or has choices
+                if (!previous_.empty())
+                {
+                    if (Dialogue& dialogue_above = output_.get_dialogue(previous_); !dialogue_above.next.
+                        has_multi_targets())
+                    {
+                        dialogue_above.set_next(dialogue_above.next.get_type(), dialog_associate_key_[line_index]);
+                    }
+                }
                 previous_ = branches_.at(dialog_associate_key_[line_index]);
             }
 
