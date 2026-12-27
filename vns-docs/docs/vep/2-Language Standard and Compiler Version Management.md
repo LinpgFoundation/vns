@@ -9,6 +9,8 @@ This VEP proposes a new tag, `[vns]`, for specifying the version of the VNS lang
 ## Motivation
 VNS languages have maintained backward compatibility across revisions, but this may not always be the case. Specifically, the removal of the `[br]` tag in VNS 2 can cause scripts using this tag to malfunction in later versions. Additionally, minor differences in behavior and outcomes due to bugs or other factors can cause games to fail. To mitigate these issues, a mechanism for specifying the language version is necessary. This version specification will also help developers perform version checks, thus preventing conflicts and incompatibility. Moreover, with the introduction of VNS-server, this feature will enable the server to select the most appropriate compiler for the compiling process.
 
+> **Note**: VNS-server does not select the compiler yet. It always uses the version that it was built with, and rejects scripts that are not compatible with it.
+
 ## Specification
 
 ### Syntax
@@ -21,9 +23,10 @@ The `[vns]` tag specifies the language standard version:
 
 ### Examples
 - `[vns]2.3`: This script is written according to VNS 2.3 standard and should only be compiled using the VNS 2.3 compiler.
-- `[vns]<=2.3`: If the script works between versions 2.0 and 2.3, this tag can be used. Note that compilers released before VNS 2.3 will not support this tag, unless using VNS-server.
+- `[vns]<=2.3`: If the script works between versions 2.0 and 2.3, this tag can be used. Note that compilers released before VNS 2.3 will not support this tag.
 - `[vns]>=2.3`: If the script uses features introduced in VNS 2.3 and is not compatible with earlier versions.
 - `[vns]!<=2.3`: This script works with versions 1.0 through 2.3.
+- `[vns]!>=2.3`: This script works with version 2.3 and everything after it, including VNS 3.
 
 Forward compatibility can be assumed between revisions, but forward and backward compatibility cannot be assumed between major version changes. Although not recommended, forced compatibility can be indicated using an exclamation mark.
 

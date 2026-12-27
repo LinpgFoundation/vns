@@ -14,8 +14,8 @@ Variables are fundamental components of any programming language, enabling devel
 
 ## Definition:
 In VNS, variables are categorized into two types:
-- **Local Variables**: These variables are scoped to the current dialogue. Each dialogue can have its own set of local variables, allowing for encapsulation and modularization of code. However, developers must implement a robust system for persisting local variables if progress saving is enabled.
-- **Persistent Variables**: Persistent variables transcend individual dialogues and persist across sessions or even across the entire program/system. These variables require explicit management and should be saved persistently, typically on the client's device.
+- **Local Variables**: These variables are scoped to the current script, and will be removed when another script is loaded. Each script can have its own set of local variables, allowing for encapsulation and modularization of code. However, developers must implement a robust system for persisting local variables if progress saving is enabled.
+- **Persistent Variables**: Persistent variables transcend individual scripts and persist across sessions or even across the entire program/system. These variables require explicit management and should be saved persistently, typically on the client's device.
 
 ## Syntax:
 Variables in VNS can store signed numbers (floats, ints), boolean, or strings. The syntax for creating and updating variables is as follows:

@@ -80,7 +80,7 @@ This script would display the background image `bg1.png` and the character image
 
 # Wiki:
 
-If you would like to learn more about VNS, please visit [**vsn.wiki**](https://vns.wiki/).
+If you would like to learn more about VNS, please visit [**vns.wiki**](https://vns.wiki/).
 
 # License:
 

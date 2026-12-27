@@ -14,7 +14,7 @@ Global variables were introduced in VEP 1 to allow data sharing across sections 
 2. **Simplification**: Reducing the number of variable scopes simplifies the language, making it easier to learn and use.
 
 3. **Consistency**: With only local and persistent variables remaining, the variable system becomes more straightforward:
-   - Local variables: Scoped to the current dialogue
+   - Local variables: Scoped to the current script
    - Persistent variables: Persist across sessions
 
 ## Specification
@@ -39,7 +39,7 @@ Scripts using global variables should migrate to using either local or persisten
 
 **After (VNS 3.0):**
 
-For dialogue-scoped data (most common case):
+For script-scoped data (most common case):
 ```vns
 shared_counter = 0
 shared_counter ++
@@ -58,7 +58,7 @@ The VNS 3.0 compiler will emit an error when encountering variables prefixed wit
 This is a **breaking change**. Scripts written for VNS 2.x that use global variables (prefixed with `@`) will need to be updated before they can be compiled with VNS 3.0.
 
 The migration is straightforward:
-- Replace `@variable` with `variable` for dialogue-scoped data
+- Replace `@variable` with `variable` for script-scoped data
 - Replace `@variable` with `&variable` for data requiring persistence
 
 ## Rejected Idea(s)

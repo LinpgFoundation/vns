@@ -17,3 +17,7 @@ The `[id]` tag assigns a unique identifier to the current dialogue script file. 
 ```
 
 In this example, the script is assigned the ID `1`, ensuring it can be referenced and managed uniquely.
+
+### File name
+
+When a script is compiled from the command line, the ID is also used as the name of the output file. If two scripts in the same folder have the same ID, then one of them will be overwritten. This also applies to translations, so include the language in the ID, such as `chapter1_English` and `chapter1_Japanese`.

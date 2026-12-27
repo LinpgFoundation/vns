@@ -1,5 +1,6 @@
 nav:
 - Home: README.md
+- Getting Started: tutorials/getting_started.md
 - Basic Tutorial: tutorials/basic_tutorial.md
 - Tags:
   - '[id]': tutorials/tags/id.md
@@ -20,6 +21,7 @@ nav:
   - '[vns]': tutorials/tags/vns.md
 - Comments and Notes: tutorials/comments_and_notes.md
 - Dialogues: tutorials/dialogues.md
+- Variables: tutorials/variables.md
 - Visual Novel Script Enhancement Proposals:
   - 'VEP 0 - VEP Purpose and Guidelines' : 'vep/0-VEP Purpose and Guidelines.md'
   - 'VEP 1 - Variables' : vep/1-Variables.md

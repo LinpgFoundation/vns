@@ -15,3 +15,5 @@ Specifies the background music for the current and following dialogues.
 ```
 
 This sets the background music to "theme.mp3" located in the specified directory.
+
+The background music will stay until it is changed. Use `[bgm]null` to stop it.

@@ -14,3 +14,5 @@ Specifies the background image for the current and following dialogues.
 [bgi]park.png
 ```
 This sets the background image to "park.png" located in the specified directory.
+
+The background image will stay until it is changed. Use `[bgi]null` to remove it.

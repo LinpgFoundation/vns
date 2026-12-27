@@ -4,14 +4,14 @@
 [TOC]
 
 ## Abstract
-This VEP proposes the removal of the `[section]` tag from VNS 3.0. The `[section]` tag was originally introduced to group dialogues into named sections for organization purposes. However, with the introduction of the `[label]` tag (VEP 3), the `[section]` tag has become redundant. In VNS 3.0, all dialogues are placed directly under the `dialogues` object starting with "head", eliminating the need for explicit section naming.
+This VEP proposes the removal of the `[section]` tag from VNS 3.0. The `[section]` tag was originally introduced to group dialogues into named sections for organization purposes. However, with the `[label]` tag and the introduction of the `[jump]` tag (VEP 3), the `[section]` tag has become redundant. In VNS 3.0, all dialogues are placed directly under the `dialogues` object starting with "head", eliminating the need for explicit section naming.
 
 ## Motivation
 The `[section]` tag was designed to define named sections that group subsequent dialogues. However, this introduces unnecessary complexity:
 
 1. **Implicit "head"**: Every VNS script starts with "head" as the first dialogue entry by default. The `[section]` tag is redundant because dialogues are always placed starting from "head".
 
-2. **Redundancy with [label]**: For creating named jump targets within a script, the `[label]` tag (introduced in VNS 2.3) provides the same functionality with greater flexibility when combined with `[jump]`.
+2. **Redundancy with [label]**: For creating named jump targets within a script, the `[label]` tag provides the same functionality with greater flexibility when combined with `[jump]`.
 
 3. **Simplification**: Removing the `[section]` tag simplifies the language specification and the compiled output structure.
 
