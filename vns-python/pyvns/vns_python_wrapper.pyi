@@ -57,6 +57,7 @@ class Dialogue:
     next: DialogueNext
     notes: list[str]
     previous: str
+    sound_effects: list[str]
     def __init__(
         self,
         arg0: str,

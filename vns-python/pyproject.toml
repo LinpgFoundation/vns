@@ -17,7 +17,6 @@ classifiers = [
     "Programming Language :: Python :: 3.14",
     "Programming Language :: Python :: Implementation :: CPython"
 ]
-dependencies = ["mypy"]
 description = "VNS (Visual Novel Script), a universal scripting language for creating scripts for visual novel games."
 name = "pyvns"
 readme = "README.md"

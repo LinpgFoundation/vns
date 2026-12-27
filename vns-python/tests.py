@@ -1,7 +1,7 @@
 import json
 import os
 
-from pyvns import Compiler
+from pyvns import Compiler, DialoguesManager
 
 EXAMPLES_DIR = os.path.join(os.path.dirname(__file__), "..", "examples")
 
@@ -17,3 +17,8 @@ with open(
 assert example1_exp["language"] == example1_result["language"]
 assert example1_exp["id"] == example1_result["id"]
 assert example1_exp["dialogues"] == example1_result["dialogues"]
+
+# sound effects should be accessible from the dialogue itself
+example1_manager = DialoguesManager()
+example1_manager.load(os.path.join(EXAMPLES_DIR, "chapter_example.vns"))
+assert example1_manager.get_current().sound_effects == ["intro_chime.wav"]
