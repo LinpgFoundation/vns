@@ -1,6 +1,7 @@
 #ifndef CONTENT_MANAGER_HPP
 #define CONTENT_MANAGER_HPP
 
+#include <utility>
 #include "dialogue.hpp"
 #include "number.hpp"
 
@@ -13,7 +14,7 @@ public:
     // Getter for current dialogue
     Dialogue* get_current();
 
-    // load dialogue data from vns file
+    // load dialogue data from vns or json file, which replaces all dialogues and local variables
     void load(const std::filesystem::path&);
 
     // Check if data is empty
@@ -22,10 +23,10 @@ public:
     // Clear data
     void clear();
 
-    // Update data
+    // Replace all dialogues and local variables, then start from head
     void update(const dialogues_t&);
 
-    // Update data
+    // Replace all dialogues and local variables, then start from head
     void update(const nlohmann::json&);
 
     // Go to the previous dialogue
@@ -97,6 +98,19 @@ private:
     std::unordered_map<std::string, event_data_t> local_variables_;
     std::unordered_map<std::string, event_data_t> persistent_variables_;
     std::string current_dialog_id_ = "head";
+
+    // Replace all dialogues and local variables, then start from head
+    template <typename T>
+    void replace_with(const T& data)
+    {
+        // use a new manager, so if anything goes wrong, the current data will not be affected
+        DialoguesManager updated;
+        // persistent variables are the only thing that outlives a script
+        updated.persistent_variables_ = persistent_variables_;
+        updated.set_dialogues(data);
+        updated.set_current_dialogue_id("head");
+        *this = std::move(updated);
+    }
 
     // Parse a string expression
     Number parse_expression(const std::string&) const;

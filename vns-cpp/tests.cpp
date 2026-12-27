@@ -1,5 +1,4 @@
 #include "tests.hpp"
-#include <cassert>
 #include "dialogueNext.hpp"
 #include "naming.hpp"
 #include <iostream>
@@ -8,6 +7,9 @@
 #include "validator.hpp"
 #include "functions.hpp"
 #include "version.hpp"
+// a release build turns assert off, which would make every test pass without testing anything
+#undef NDEBUG
+#include <cassert>
 
 void Tests::SetTestFolderPath(const std::filesystem::path& dir)
 {
@@ -23,13 +25,73 @@ void Tests::TestBasicFunctions()
     assert(is_version_compatible("", VERSION, REVISION));
     assert(is_version_compatible("<=", VERSION, REVISION));
     assert(is_version_compatible(">=", VERSION, REVISION));
-    assert(is_version_compatible(">=", VERSION, REVISION + 1));
+    assert(!is_version_compatible(">=", VERSION, REVISION + 1));
     assert(!is_version_compatible("<=", VERSION - 1, REVISION));
     assert(!is_version_compatible(">=", VERSION + 1, REVISION));
     assert(is_version_compatible("!<=", VERSION, REVISION));
     assert(is_version_compatible("!>=", VERSION, REVISION));
-    assert(is_version_compatible("!<=", VERSION - 1, REVISION + 1));
-    assert(is_version_compatible("!>=", VERSION + 1, REVISION));
+    assert(!is_version_compatible("!<=", VERSION - 1, REVISION + 1));
+    assert(!is_version_compatible("!>=", VERSION + 1, REVISION));
+}
+
+std::string Tests::GetCompileError(const std::string& script)
+{
+    try
+    {
+        ScriptProcessor processor;
+        processor.process("[id]1\n[language]English\n" + script);
+    }
+    catch (const std::runtime_error& e)
+    {
+        return e.what();
+    }
+    return {};
+}
+
+bool Tests::FailsToCompileWith(const std::string& script, const std::string& text)
+{
+    return GetCompileError(script).find(text) != std::string::npos;
+}
+
+void Tests::TestVersionCompatibility()
+{
+    // use the examples from VEP 2, and do not rely on the version of the current compiler,
+    // because the order of the revisions cannot be tested when the current revision is 0
+    // 2.3 -> only 2.3
+    assert(is_version_compatible("", 2, 3, 2, 3));
+    assert(!is_version_compatible("", 2, 3, 2, 4));
+    assert(!is_version_compatible("", 2, 3, 3, 3));
+    // >=2.3 -> 2.3 and the later revisions of 2
+    assert(!is_version_compatible(">=", 2, 3, 2, 2));
+    assert(is_version_compatible(">=", 2, 3, 2, 3));
+    assert(is_version_compatible(">=", 2, 3, 2, 4));
+    assert(!is_version_compatible(">=", 2, 3, 3, 0));
+    // <=2.3 -> 2.0 through 2.3
+    assert(!is_version_compatible("<=", 2, 3, 1, 0));
+    assert(is_version_compatible("<=", 2, 3, 2, 0));
+    assert(is_version_compatible("<=", 2, 3, 2, 3));
+    assert(!is_version_compatible("<=", 2, 3, 2, 4));
+    // !>=2.3 -> 2.3 and everything after it
+    assert(!is_version_compatible("!>=", 2, 3, 1, 4));
+    assert(!is_version_compatible("!>=", 2, 3, 2, 2));
+    assert(is_version_compatible("!>=", 2, 3, 2, 3));
+    assert(is_version_compatible("!>=", 2, 3, 3, 0));
+    // !<=2.3 -> 1.0 through 2.3
+    assert(is_version_compatible("!<=", 2, 3, 1, 4));
+    assert(is_version_compatible("!<=", 2, 3, 2, 3));
+    assert(!is_version_compatible("!<=", 2, 3, 2, 4));
+    assert(!is_version_compatible("!<=", 2, 3, 3, 0));
+    // the tag itself should be compared with the version of the current compiler
+    const std::string dialogue = "\nAlice:\n- Hi";
+    const std::string current_version = std::to_string(VERSION) + "." + std::to_string(REVISION);
+    const std::string next_version = std::to_string(VERSION) + "." + std::to_string(REVISION + 1);
+    for (const std::string comparator : {"", ">=", "<=", "!>=", "!<="})
+    {
+        assert(GetCompileError("[vns]" + comparator + current_version + dialogue).empty());
+    }
+    assert(FailsToCompileWith("[vns]>=" + next_version + dialogue, "Version incompatible"));
+    assert(GetCompileError("[vns]!>=2.3" + dialogue).empty());
+    assert(FailsToCompileWith("[vns]!<=2.3" + dialogue, "Version incompatible"));
 }
 
 void Tests::TestNameWithoutTag()
@@ -112,6 +174,50 @@ void Tests::TestScriptProcessor()
     test_processor.process(vns_raw);
     assert(test_processor.get_id() == "chapter1_dialogs_English");
     assert(test_processor.get_language() == "English");
+}
+
+void Tests::TestRemovedSyntax()
+{
+    const std::string dialogue = "\nAlice:\n- Hi\n";
+    // the first section should be removed (VEP 5)
+    assert(FailsToCompileWith("[section]first" + dialogue, "Remove it"));
+    assert(FailsToCompileWith("[sect]first" + dialogue, "Remove it"));
+    // any section after that should be replaced, even if the first one has already been removed
+    assert(FailsToCompileWith(dialogue + "[section]second" + dialogue, "Use [label] instead"));
+    // the replacement should keep the dialogues apart, just like a section
+    ScriptProcessor processor;
+    processor.process("[id]1\n[language]English" + dialogue + "[end]\n[label]second" + dialogue);
+    DialoguesManager migrated = processor.get_output();
+    assert(!migrated.get_dialogue("head").has_next());
+    assert(!migrated.get_dialogue("second").has_previous());
+    // global variables should be rejected no matter which side they are on (VEP 6)
+    for (const std::string line : {"@a = 1", "@a += 1", "@a ++", "@a --", "a = @b", "a = 1 + @b", "a += @b"})
+    {
+        assert(FailsToCompileWith(line + dialogue, "Global variables (@) are removed"));
+    }
+    // but @ is fine as long as it is just text
+    assert(GetCompileError("a = \"alice@example.com\"" + dialogue + "- Hi @Bob").empty());
+}
+
+void Tests::TestMalformedLines()
+{
+    // malformed lines should be reported like any other error, instead of crashing the program or reading out of bounds
+    const std::string dialogue = "\nAlice:\n- Hi";
+    for (const std::string line : {"[", "[bgi", "[bgi bg1.png", "[option yes->end"})
+    {
+        assert(FailsToCompileWith(line + dialogue,
+            "Line 3\n  >>|" + line + "|\nFail to compile due to: Missing ']'"));
+    }
+    for (const std::string line : {"=", "= 1", "====="})
+    {
+        assert(FailsToCompileWith(line + dialogue,
+            "Line 3\n  >>|" + line + "|\nFail to compile due to: Missing variable name"));
+    }
+    // the line number should be the one in the original script, so empty lines and comments also count
+    for (const std::string line : {"[bgi", "[not_a_tag]"})
+    {
+        assert(FailsToCompileWith("\n// comment\n" + dialogue + "\n\n" + line, "Line 9\n  >>|" + line + "|"));
+    }
 }
 
 void Tests::TestCompiler()
@@ -315,6 +421,43 @@ void Tests::TestDialoguesManager()
     assert(!test_dialogues_manager.get_current()->next.contains_target("jumping_point1"));
 }
 
+void Tests::TestLoadingAnotherScript()
+{
+    // what the result should look like if the second script is the only one that has ever been loaded
+    DialoguesManager expected_dialogues_manager;
+    expected_dialogues_manager.load(EXAMPLE_VNS_BRANCHES_TESTS_FILE);
+    // load the first script, and go to ~01 so there are some local variables
+    DialoguesManager test_dialogues_manager;
+    test_dialogues_manager.load(EXAMPLE_VNS_TEST_FILE);
+    test_dialogues_manager.next();
+    assert(test_dialogues_manager.contains_variable("chapter_passed"));
+    test_dialogues_manager.set_variable("&chapters_read", 1);
+    // only persistent variables should be kept after loading the second script
+    test_dialogues_manager.load(EXAMPLE_VNS_BRANCHES_TESTS_FILE);
+    assert(test_dialogues_manager.get_current_dialogue_id() == "head");
+    assert(test_dialogues_manager.to_json() == expected_dialogues_manager.to_json());
+    assert(!test_dialogues_manager.contains_variable("chapter_passed"));
+    assert(test_dialogues_manager.get_variable<int>("&chapters_read") == 1);
+    // same for a compiled script
+    test_dialogues_manager.load(EXAMPLE_VNS_TEST_FILE);
+    test_dialogues_manager.update(expected_dialogues_manager.to_json());
+    assert(test_dialogues_manager.to_json() == expected_dialogues_manager.to_json());
+    // the current script should not be affected if the new one cannot be loaded, in this case because of missing head
+    test_dialogues_manager.next();
+    bool has_failed = false;
+    try
+    {
+        test_dialogues_manager.update(dialogues_t({{"not_head", {}}}));
+    }
+    catch (const std::runtime_error&)
+    {
+        has_failed = true;
+    }
+    assert(has_failed);
+    assert(test_dialogues_manager.get_current_dialogue_id() == "~01");
+    assert(test_dialogues_manager.to_json() == expected_dialogues_manager.to_json());
+}
+
 void Tests::TestBranching()
 {
     // try to compile the script
@@ -379,6 +522,8 @@ void Tests::TestAll()
 {
     std::cout << "- Test basic functions\n";
     TestBasicFunctions();
+    std::cout << "- Test version compatibility\n";
+    TestVersionCompatibility();
     std::cout << "- Test naming and tags\n";
     TestNameWithoutTag();
     TestNameWithTags();
@@ -390,11 +535,17 @@ void Tests::TestAll()
     TestMultiTargetsNext();
     std::cout << "- Test script processor\n";
     TestScriptProcessor();
+    std::cout << "- Test removed syntax\n";
+    TestRemovedSyntax();
+    std::cout << "- Test malformed lines\n";
+    TestMalformedLines();
     std::cout << "- Test compiler\n";
     TestCompiler();
     std::cout << "- Test branching\n";
     TestBranching();
     std::cout << "- Test Dialogues Manager\n";
     TestDialoguesManager();
+    std::cout << "- Test loading another script\n";
+    TestLoadingAnotherScript();
     std::cout << "> Done\n";
 }

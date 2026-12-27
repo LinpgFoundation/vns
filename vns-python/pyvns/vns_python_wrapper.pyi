@@ -242,7 +242,7 @@ class DialoguesManager:
 
     def load(self, arg0: str) -> None:
         """
-        load dialogue data from vns file
+        Load dialogue data from vns or json file, which replaces all dialogues and local variables
         """
 
     def next(self) -> None:
@@ -346,7 +346,7 @@ class DialoguesManager:
         ],
     ) -> None:
         """
-        Update data
+        Replace all dialogues and local variables, then start from head
         """
 
 class Event:

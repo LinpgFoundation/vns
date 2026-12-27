@@ -1,3 +1,4 @@
+#include <sstream>
 #include "dialoguesManager.hpp"
 #include "scriptProcessor.hpp"
 #include "expressionParser.hpp"
@@ -48,28 +49,16 @@ void DialoguesManager::clear()
     dialog_data_.clear();
 }
 
-// Update data
+// Replace all dialogues and local variables, then start from head
 void DialoguesManager::update(const dialogues_t& data)
 {
-    // init data to Dialogue object(s)
-    for (const auto& [dialogue_id, dialogue_data] : data)
-    {
-        set_dialogue(dialogue_id, dialogue_data);
-    }
-    // set id to head
-    set_current_dialogue_id("head");
+    replace_with(data);
 }
 
-// Update data
+// Replace all dialogues and local variables, then start from head
 void DialoguesManager::update(const nlohmann::json& data)
 {
-    // init data to Dialogue object(s)
-    for (const auto& [dialogue_id, dialogue_json] : data.items())
-    {
-        set_dialogue(dialogue_id, dialogue_json);
-    }
-    // set id to head
-    set_current_dialogue_id("head");
+    replace_with(data);
 }
 
 // Go to the previous dialogue

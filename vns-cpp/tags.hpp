@@ -21,9 +21,12 @@ struct tags
     constexpr static std::string_view jump_ = "jmp_";
     constexpr static std::string_view label = "label";
     constexpr static std::string_view sound_effect = "sfx";
+    // removed in VNS 3.0 (VEP 5), only kept to tell the users what to do about it
+    constexpr static std::string_view section = "sect";
     static const std::unordered_map<std::string_view, std::string_view> inline alternatives = {
         {"language", language}, {"option", option}, {"display", display}, {"jump", jump}, {"jump_", jump_},
-        {"background-image", background_image}, {"background-music", background_music}, {"sound-effect", sound_effect}
+        {"background-image", background_image}, {"background-music", background_music}, {"sound-effect", sound_effect},
+        {"section", section}
     };
 };
 

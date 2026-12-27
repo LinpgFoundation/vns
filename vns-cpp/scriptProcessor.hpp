@@ -44,6 +44,8 @@ private:
     std::string language_;
     std::string previous_;
     std::vector<std::string> lines_;
+    // where each one of the lines_ is in the original script, because empty lines and comments are removed from lines_
+    std::vector<size_t> line_numbers_;
     std::unordered_map<size_t, std::string> dialog_associate_key_;
     std::unordered_map<std::string, std::string> branches_;
 
@@ -54,6 +56,8 @@ private:
         tags::label, tags::vns, tags::language,
         tags::id
     };
+    const static std::string inline global_variable_error =
+        "Global variables (@) are removed in VNS 3.0. Use local variables (no prefix) or persistent variables (&) instead";
 
     void continue_process();
 
@@ -61,7 +65,7 @@ private:
 
     static std::string extract_parameter(const std::string&);
 
-    static std::string_view extract_tag(const std::string&);
+    [[nodiscard]] std::string_view extract_tag(const size_t&) const;
 
     static std::string extract_string(const std::string&);
 

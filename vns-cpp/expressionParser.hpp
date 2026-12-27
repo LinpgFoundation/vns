@@ -25,8 +25,9 @@ public:
 private:
     size_t index;
     const std::string buffer;
-    const std::function<bool(std::string)> &contains_variable_;
-    const std::function<event_data_t(std::string)> &get_variable_;
+    // these have to be copies instead of references, because the given functions may be gone before parse is called
+    const std::function<bool(std::string)> contains_variable_;
+    const std::function<event_data_t(std::string)> get_variable_;
 
     // Parse an expression
     Number parseExpression();

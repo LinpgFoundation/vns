@@ -77,7 +77,7 @@ Compiled to:
 ```
 
 #### Subsequent Section Tags
-Any subsequent `[section]` tags should be **replaced with `[label]`** to create named jump targets.
+Any subsequent `[section]` tags should be **replaced with `[end]` followed by `[label]`**. The `[label]` creates the named jump target, and the `[end]` prevents the previous dialogue from continuing into it, the same way the end of a section did.
 
 **Before (VNS 2.x):**
 ```vns
@@ -97,23 +97,35 @@ Alice:
 Alice:
 - Let me tell you a story.
 
+[end]
+
 [label]alternate_ending
 
 Alice:
 - Or maybe not.
 ```
 
+A section also started without any background image, background music, or character images, but a `[label]` keeps the ones from the dialogues above it. Reset them after the `[label]` if they should not carry over:
+
+```vns
+[label]alternate_ending
+[bgi]null
+[bgm]null
+[hide]*
+```
+
 ### Compiler Behavior
 The VNS 3.0 compiler will emit an error when encountering the `[section]` tag, with a message indicating:
-- For the first occurrence: Remove the tag, as dialogues start with "head" automatically
-- For subsequent occurrences: Replace with `[label]` instead
+- If there is no dialogue before the tag (the first section): Remove the tag, as dialogues start with "head" automatically
+- If there are dialogues before the tag (any subsequent section): Replace with `[label]` instead, with an `[end]` before it
 
 ## Backward Compatibility
 This is a **breaking change**. Scripts written for VNS 2.x that use the `[section]` tag will need to be updated before they can be compiled with VNS 3.0.
 
 The migration is straightforward:
 1. Remove the first `[section]` tag entirely
-2. Replace any subsequent `[section]` tags with `[label]`
+2. Replace any subsequent `[section]` tags with `[end]` followed by `[label]`
+3. Reset the background image, background music, and character images after the `[label]` if they should not carry over
 
 ## Rejected Idea(s)
 

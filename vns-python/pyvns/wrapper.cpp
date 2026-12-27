@@ -100,10 +100,12 @@ PYBIND11_MODULE(vns_python_wrapper, m)
                  "Get previous dialogue")
             .def("get_current", &DialoguesManager::get_current, py::return_value_policy::reference,
                  "Get current dialogue")
-            .def("load", &DialoguesManager::load, "load dialogue data from vns file")
+            .def("load", &DialoguesManager::load,
+                 "Load dialogue data from vns or json file, which replaces all dialogues and local variables")
             .def("empty", &DialoguesManager::empty, "Check if data is empty")
             .def("clear", &DialoguesManager::clear, "Clear data")
-            .def("update", py::overload_cast<const dialogues_t &>(&DialoguesManager::update), "Update data")
+            .def("update", py::overload_cast<const dialogues_t &>(&DialoguesManager::update),
+                 "Replace all dialogues and local variables, then start from head")
             .def("next", &DialoguesManager::next, "Go to next dialogue")
             .def("contains_variable", &DialoguesManager::contains_variable, "Contains variable")
             .def("get_variable",

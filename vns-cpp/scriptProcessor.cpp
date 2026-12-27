@@ -1,6 +1,7 @@
 #include <vector>
 #include <stdexcept>
 #include <fstream>
+#include <sstream>
 #include "functions.hpp"
 #include "scriptProcessor.hpp"
 #include "naming.hpp"
@@ -27,8 +28,14 @@ std::string ScriptProcessor::extract_parameter(const std::string& text)
     return ensure_not_null(extract_string(text));
 }
 
-std::string_view ScriptProcessor::extract_tag(const std::string& text)
+std::string_view ScriptProcessor::extract_tag(const size_t& line_index) const
 {
+    const std::string& text = lines_[line_index];
+    // make sure the tag is closed, otherwise there is no end to extract up to
+    if (text.find(TAG_ENDS) == std::string::npos)
+    {
+        terminated("Missing ']' to close the tag", line_index);
+    }
     const std::string_view tag = {RANGE(text, text.find(TAG_STARTS) + 1, text.find(TAG_ENDS))};
     // check if the tag is an alternative of another tag
     return tags::alternatives.contains(tag) ? tags::alternatives.at(tag) : tag;
@@ -65,7 +72,7 @@ std::string ScriptProcessor::extract_string(const std::string& text)
     {
         errMsg << "File " << '"' << path_ << '"' << ", line";
     }
-    errMsg << ' ' << std::to_string(line_index + 1) << "\n  >>|" << lines_[line_index] << "|\nFail to compile due to: "
+    errMsg << ' ' << line_numbers_[line_index] << "\n  >>|" << lines_[line_index] << "|\nFail to compile due to: "
         << reason;
     throw std::runtime_error(errMsg.str());
 }
@@ -82,7 +89,7 @@ ScriptProcessor::terminated(const std::string& reason, const size_t& line_index,
     {
         errMsg << "File " << '"' << path_ << '"' << ", line";
     }
-    errMsg << ' ' << std::to_string(line_index + 1) << "\n  >>|" << lines_[line_index] << "|\nFail to compile due to "
+    errMsg << ' ' << line_numbers_[line_index] << "\n  >>|" << lines_[line_index] << "|\nFail to compile due to "
         << reason << ':' << ' ' << tag;
     throw std::runtime_error(errMsg.str());
 }
@@ -140,15 +147,18 @@ void ScriptProcessor::continue_process()
 
     size_t current_index = 0;
 
-    // lines clean up
-    for (auto& line : lines_)
-        line = trim(line.substr(0, line.find(COMMENT_PREFIX)));
-
-    // remove all empty lines or lines starting with # (comments)
-    lines_.erase(std::ranges::remove_if(lines_, [](const std::string& line)
+    // lines clean up, only keep the ones that still have something after removing the comment
+    std::vector<std::string> cleaned_lines;
+    line_numbers_.clear();
+    for (size_t i = 0; i < lines_.size(); ++i)
     {
-        return line.empty() || line.starts_with(COMMENT_PREFIX);
-    }).begin(), lines_.end());
+        if (std::string line = trim(lines_[i].substr(0, lines_[i].find(COMMENT_PREFIX))); !line.empty())
+        {
+            cleaned_lines.push_back(std::move(line));
+            line_numbers_.push_back(i + 1);
+        }
+    }
+    lines_ = std::move(cleaned_lines);
 
     // pre-process all the lines
     for (size_t i = 0; i < lines_.size(); ++i)
@@ -156,7 +166,7 @@ void ScriptProcessor::continue_process()
         // get the current line as a pointer
         if (const std::string& current_line = lines_[i]; current_line.starts_with(TAG_STARTS))
         {
-            if (const std::string_view tag = extract_tag(current_line); tag == tags::label)
+            if (const std::string_view tag = extract_tag(i); tag == tags::label)
             {
                 if (!last_label.empty())
                 {
@@ -171,10 +181,11 @@ void ScriptProcessor::continue_process()
             }
             else if (tag == tags::vns)
             {
-                // make sure a match exists, if not, then the given value is invalid
+                // match only points to the characters in version_info, so version_info has to outlive it
+                const std::string version_info = extract_parameter(current_line);
                 std::smatch match;
-                if (const std::string version_info = extract_parameter(current_line); !std::regex_match(
-                    version_info, match, vns_version_pattern))
+                // make sure a match exists, if not, then the given value is invalid
+                if (!std::regex_match(version_info, match, vns_version_pattern))
                     terminated("Invalid tag value", i, tag);
                 // check if the given script version is compatible with the compiler
                 bool is_script_compatible;
@@ -247,7 +258,7 @@ void ScriptProcessor::convert(const size_t starting_index)
         }
         else if (current_line.starts_with(TAG_STARTS))
         {
-            if (const std::string_view tag = extract_tag(current_line); tag == tags::background_image)
+            if (const std::string_view tag = extract_tag(line_index); tag == tags::background_image)
             {
                 current_data_.background_image = extract_parameter(current_line);
             }
@@ -381,6 +392,15 @@ void ScriptProcessor::convert(const size_t starting_index)
                     current_data_.sound_effects.push_back(name);
                 }
             }
+            else if (tag == tags::section)
+            {
+                // go by whether there is a dialogue before it, instead of whether it is the first one in the file,
+                // otherwise the advice will be wrong once the actual first one has been removed (VEP 5)
+                terminated(output_.empty()
+                               ? "The [section] tag is removed in VNS 3.0. Remove it, as dialogues start with \"head\" automatically"
+                               : "The [section] tag is removed in VNS 3.0. Use [label] instead, with an [end] before it so the previous dialogue will not continue into it",
+                           line_index);
+            }
             else if (!preprocessed_tags.contains(tag))
             {
                 terminated("invalid tag", line_index, tag);
@@ -480,6 +500,11 @@ void ScriptProcessor::convert(const size_t starting_index)
         }
         else if (const size_t eql_location = current_line.find('='); eql_location != std::string::npos)
         {
+            // make sure there is something before the equal sign, because the character in front of it will be checked
+            if (eql_location == 0)
+            {
+                terminated("Missing variable name before '='", line_index);
+            }
             // get the operation, set (a=1), add (a+=1), and so on, which is why eql_location matters
             const std::string_view variable_action = operation::has(current_line[eql_location - 1])
                                                          ? operation::get(current_line[eql_location - 1])
@@ -490,9 +515,7 @@ void ScriptProcessor::convert(const size_t starting_index)
             // reject global variables (VEP 6)
             if (variable_name.starts_with('@'))
             {
-                terminated(
-                    "Global variables (@) are removed in VNS 3.0. Use local variables (no prefix) or persistent variables (&) instead",
-                    line_index);
+                terminated(global_variable_error, line_index);
             }
             // get the value of the variable
             const std::string variable_value = trim(current_line.substr(eql_location + 1));
@@ -536,6 +559,11 @@ void ScriptProcessor::convert(const size_t starting_index)
             }
             else
             {
+                // reject global variables in expressions as well (VEP 6), strings are already handled above
+                if (variable_value.find('@') != std::string::npos)
+                {
+                    terminated(global_variable_error, line_index);
+                }
                 size_t pos;
                 // if variable value is float number
                 if (variable_value.find('.') != std::string::npos)
@@ -575,9 +603,7 @@ void ScriptProcessor::convert(const size_t starting_index)
             // reject global variables (VEP 6)
             if (variable_name.starts_with('@'))
             {
-                terminated(
-                    "Global variables (@) are removed in VNS 3.0. Use local variables (no prefix) or persistent variables (&) instead",
-                    line_index);
+                terminated(global_variable_error, line_index);
             }
             current_data_.events.emplace_back(operation::add, variable_name, 1);
         }
@@ -587,9 +613,7 @@ void ScriptProcessor::convert(const size_t starting_index)
             // reject global variables (VEP 6)
             if (variable_name.starts_with('@'))
             {
-                terminated(
-                    "Global variables (@) are removed in VNS 3.0. Use local variables (no prefix) or persistent variables (&) instead",
-                    line_index);
+                terminated(global_variable_error, line_index);
             }
             current_data_.events.emplace_back(operation::subtract, variable_name, 1);
         }
