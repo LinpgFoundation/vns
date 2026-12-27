@@ -46,6 +46,33 @@ std::string ScriptProcessor::extract_string(const std::string& text)
     return trim(text.substr(text.find(TAG_ENDS) + 1));
 }
 
+// if the line is a narrator, which is what every dialogue starts with
+bool ScriptProcessor::is_narrator(const std::string& text)
+{
+    // tags, notes and contents can also end with a colon
+    return text.ends_with(':') && !text.starts_with(TAG_STARTS) && !text.starts_with(NOTE_PREFIX) &&
+        !text.starts_with('-');
+}
+
+// get the id of the dialogue that the given label stands for, and make sure it exists
+std::string ScriptProcessor::find_target(const std::string& label, const size_t& line_index) const
+{
+    if (label.empty())
+    {
+        terminated("Missing the label to go to", line_index);
+    }
+    // null and none mean there is nowhere to go
+    if (ensure_not_null(label).empty())
+    {
+        return {};
+    }
+    if (!targets_.contains(label))
+    {
+        terminated("There is no dialogue with label '" + label + "'", line_index);
+    }
+    return targets_.at(label);
+}
+
 [[noreturn]] void ScriptProcessor::terminated(const std::string& reason) const
 {
     std::stringstream errMsg;
@@ -144,6 +171,7 @@ void ScriptProcessor::continue_process()
     }
 
     std::string last_label;
+    size_t last_label_index = 0;
 
     size_t current_index = 0;
 
@@ -174,6 +202,7 @@ void ScriptProcessor::continue_process()
                 }
 
                 last_label = extract_parameter(current_line);
+                last_label_index = i;
                 if (RESERVED_WORDS.contains(last_label))
                 {
                     terminated("You cannot use reserved word '" + last_label + "' as a label", i);
@@ -216,7 +245,7 @@ void ScriptProcessor::continue_process()
                 language_ = extract_string(current_line);
             }
         }
-        else if (current_line.ends_with(':'))
+        else if (is_narrator(current_line))
         {
             dialog_associate_key_[i] = current_index == 0
                                            ? "head"
@@ -225,6 +254,16 @@ void ScriptProcessor::continue_process()
                                                   ? "~0" + std::to_string(current_index)
                                                   : "~" + std::to_string(current_index))
                                            : last_label;
+            // every dialogue needs to have its own id, otherwise they will overwrite each other
+            if (const std::string& id = dialog_associate_key_[i]; !targets_.emplace(id, id).second)
+            {
+                terminated("'" + id + "' is already used by another dialogue", last_label.empty() ? i : last_label_index);
+            }
+            // the first dialogue is always head, so its label (if there is one) is just another name for head
+            if (current_index == 0 && !last_label.empty())
+            {
+                targets_.emplace(last_label, dialog_associate_key_[i]);
+            }
             last_label.clear();
             ++current_index;
         }
@@ -330,7 +369,15 @@ void ScriptProcessor::convert(const size_t starting_index)
             }
             else if (tag == tags::option)
             {
-                if (current_data_.contents.empty())
+                // cannot have options when the previous dialogue does not exist
+                if (previous_.empty() || current_data_.contents.empty())
+                {
+                    terminated("Cannot use option tag when there is not previous dialogue.", line_index);
+                }
+                // get value string
+                const std::string src_to_target = extract_string(current_line);
+                const size_t arrow_location = src_to_target.find("->");
+                if (arrow_location == std::string::npos)
                 {
                     terminated("Invalid option syntax: '->' cannot be found!", line_index);
                 }
@@ -340,13 +387,11 @@ void ScriptProcessor::convert(const size_t starting_index)
                 {
                     current_targets = output_.get_dialogue(previous_).next.get_targets();
                 }
-                // get value string
-                const std::string src_to_target = extract_string(current_line);
                 // push text and id map
-                const std::string option_points_to = ensure_not_null(
-                    trim(src_to_target.substr(src_to_target.find("->") + 2)));
+                const std::string option_points_to = find_target(
+                    trim(src_to_target.substr(arrow_location + 2)), line_index);
                 current_targets.push_back({
-                    {"text", trim(src_to_target.substr(0, src_to_target.find("->")))},
+                    {"text", trim(src_to_target.substr(0, arrow_location))},
                     {"id", option_points_to}
                 });
                 branches_[option_points_to] = previous_;
@@ -366,7 +411,7 @@ void ScriptProcessor::convert(const size_t starting_index)
                     terminated("Cannot use jump tag when previous dialogue already has multiple targets.", line_index);
                 }
                 // update previous dialogue's next
-                const std::string jump_target = extract_parameter(current_line);
+                const std::string jump_target = find_target(extract_string(current_line), line_index);
                 output_.get_dialogue(previous_).set_next(
                     output_.get_dialogue(previous_).next.get_type(), jump_target);
                 // if the tag is jump not jump_, then we need to overwrite jump_target's previous
@@ -408,7 +453,7 @@ void ScriptProcessor::convert(const size_t starting_index)
                 terminated("invalid tag", line_index, tag);
             }
         }
-        else if (current_line.ends_with(':'))
+        else if (is_narrator(current_line))
         {
             const std::string narrator = ensure_not_null(current_line.substr(0, current_line.size() - 1));
             current_data_.narrator = narrator;

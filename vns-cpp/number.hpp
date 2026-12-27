@@ -27,6 +27,8 @@ struct Number
 
     [[nodiscard]] bool is_int() const;
 
+    [[nodiscard]] bool is_zero() const;
+
     [[nodiscard]] int get_int() const;
 
     [[nodiscard]] float get_float() const;

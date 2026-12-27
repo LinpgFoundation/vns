@@ -18,6 +18,12 @@ The `[label]` tag is used to create a reference point within the dialogue script
 
 In this example, `jump_point1` serves as a reference label that can be used later to direct the conversation flow to this specific part of the script.
 
+### Rules
+
+- A label belongs to the first dialogue below it, and each label can only be used once in a script.
+- The first dialogue of a script is always called `head`. If it has a label, then the label is another name for `head`.
+- `[jump]` and `[option]` can only target labels in the same script. The script will not compile if the label does not exist.
+
 ### Continuing into a label
 
 A label does not stop the dialogue above it. Unless there is an `[end]` or a `[jump]` before the label, the story will continue into it.

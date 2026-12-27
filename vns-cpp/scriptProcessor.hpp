@@ -47,6 +47,8 @@ private:
     // where each one of the lines_ is in the original script, because empty lines and comments are removed from lines_
     std::vector<size_t> line_numbers_;
     std::unordered_map<size_t, std::string> dialog_associate_key_;
+    // everything that a jump or an option can target, and the id of the dialogue that it stands for
+    std::unordered_map<std::string, std::string> targets_;
     std::unordered_map<std::string, std::string> branches_;
 
     bool blocked_;
@@ -68,6 +70,10 @@ private:
     [[nodiscard]] std::string_view extract_tag(const size_t&) const;
 
     static std::string extract_string(const std::string&);
+
+    static bool is_narrator(const std::string&);
+
+    [[nodiscard]] std::string find_target(const std::string&, const size_t&) const;
 
     [[noreturn]] void terminated(const std::string&) const;
 

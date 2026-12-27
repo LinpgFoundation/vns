@@ -52,6 +52,11 @@ void Number::multiply(const Number &o)
 
 void Number::divide(const Number &o)
 {
+    // Depending on the platform and the types, this will either crash the program or result in infinity, so never allow it
+    if (o.is_zero())
+    {
+        throw std::runtime_error("You cannot divide a number by zero");
+    }
     // If either of the values is a float, perform float division.
     if (std::holds_alternative<float>(value) || std::holds_alternative<float>(o.value))
     {
@@ -63,11 +68,6 @@ void Number::divide(const Number &o)
     {
         // Check if the division results in a non-integer value when both are ints
         const int dividend = std::get<int>(value);
-        // An int divided by zero will crash the program on x86
-        if (std::get<int>(o.value) == 0)
-        {
-            throw std::runtime_error("You cannot divide a number by zero");
-        }
         if (const int divisor = std::get<int>(o.value); dividend % divisor == 0) {
             // Division results in an integer value
             value = dividend / divisor;
@@ -86,8 +86,8 @@ void Number::mod(const Number &o)
     {
         throw std::runtime_error("You can only perform modulus operation on two integers");
     }
-    // Same as divide, this will crash the program on x86
-    if (std::get<int>(o.value) == 0)
+    // Same as divide, never allow zero
+    if (o.is_zero())
     {
         throw std::runtime_error("You cannot perform modulus operation by zero");
     }
@@ -121,6 +121,11 @@ void Number::operate(const std::string &operation_name, const Number &o)
 bool Number::is_int() const
 {
     return std::holds_alternative<int>(value);
+}
+
+bool Number::is_zero() const
+{
+    return is_int() ? get_int() == 0 : get_float() == 0.0f;
 }
 
 int Number::get_int() const

@@ -56,6 +56,10 @@ class Tests
 
     static void TestContinuingIntoLabel();
 
+    static void TestLabels();
+
+    static void TestLinesEndingWithColon();
+
 public:
     static void SetTestFolderPath(const std::filesystem::path &);
 

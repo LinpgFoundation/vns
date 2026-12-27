@@ -541,8 +541,11 @@ void Tests::TestExpressions()
         test_dialogues_manager.update(Compile(lines + "\nAlice:\n- Hi").to_map());
         assert(test_dialogues_manager.get_variable("x") == expected_result);
     }
-    // dividing an int by zero should be reported like any other error, instead of crashing the program
-    for (const std::string lines : {"x = 5 / 0", "x = 5 % 0", "x = 5\nx /= 0", "x = 5\nx %= 0"})
+    // dividing by zero should always be an error, no matter what the types are and where the zero is from
+    for (const std::string lines : {
+             "x = 5 / 0", "x = 5.5 / 0", "x = 5 / 0.0", "x = 5.5 / 0.0", "x = 0 / 0", "x = 5 % 0", "x = 5\nx /= 0",
+             "x = 5.5\nx /= 0", "x = 5\nx /= 0.0", "x = 5\nx %= 0", "y = 0\nx = 5 / y", "x = 5 / (2 - 2)"
+         })
     {
         std::string error;
         try
@@ -594,6 +597,54 @@ void Tests::TestContinuingIntoLabel()
     assert(!output.get_dialogue("b").has_next());
 }
 
+void Tests::TestLabels()
+{
+    const std::string dialogue = "Alice:\n- Hi\n";
+    // jumps and options can only target a label that exists
+    for (const std::string line : {"[jump]nowhere", "[jump_]nowhere", "[option]Go->nowhere"})
+    {
+        assert(FailsToCompileWith(dialogue + line,
+            "Line 5\n  >>|" + line + "|\nFail to compile due to: There is no dialogue with label 'nowhere'"));
+        // which also has to have a dialogue
+        assert(FailsToCompileWith(dialogue + line + "\n[label]nowhere", "There is no dialogue with label 'nowhere'"));
+    }
+    for (const std::string line : {"[jump]", "[jump_]", "[option]Go->"})
+    {
+        assert(FailsToCompileWith(dialogue + line, "Missing the label to go to"));
+    }
+    // other than null, which means there is nowhere to go
+    assert(!Compile(dialogue + "[jump]null\n" + dialogue).get_dialogue("head").has_next());
+    // options need to have an arrow, and a dialogue above them
+    assert(FailsToCompileWith(dialogue + "[option]Go", "'->' cannot be found"));
+    assert(FailsToCompileWith("[option]Go->a\n[label]a\n" + dialogue, "there is not previous dialogue"));
+    // a label cannot be used twice, or be the same as the id of another dialogue
+    assert(FailsToCompileWith(dialogue + "[label]a\n" + dialogue + "[label]a\n" + dialogue,
+        "Line 8\n  >>|[label]a|\nFail to compile due to: 'a' is already used by another dialogue"));
+    assert(FailsToCompileWith(dialogue + "[label]~02\n" + dialogue + dialogue, "'~02' is already used"));
+    // the first dialogue is always head, but it should still be possible to target it with its label
+    DialoguesManager output = Compile("[label]start\n" + dialogue + dialogue + "[option]Again->start\n[option]Leave->end\n"
+        "[label]end\n" + dialogue);
+    assert(output.contains_dialogue("head"));
+    assert(output.get_dialogue("~01").next.contains_target("head"));
+    assert(output.get_dialogue("~01").next.contains_target("end"));
+    assert(FailsToCompileWith("[label]start\n" + dialogue + "[label]start\n" + dialogue, "'start' is already used"));
+}
+
+void Tests::TestLinesEndingWithColon()
+{
+    // only a narrator can start a dialogue, even though notes and contents can also end with a colon
+    DialoguesManager output = Compile("# Characters:\nAlice:\n- Here is the list:\n[jump]second\n"
+        "[label]second\n# Scene 2:\nBob:\n- Hi\nBob:\n- Bye");
+    assert(output.get_dialogues().size() == 3);
+    assert(output.get_dialogue("head").notes == std::vector<std::string>{"Characters:"});
+    assert(output.get_dialogue("head").contents == std::vector<std::string>{"Here is the list:"});
+    assert(output.get_dialogue("head").next.get_target() == "second");
+    assert(output.get_dialogue("second").notes == std::vector<std::string>{"Scene 2:"});
+    assert(output.get_dialogue("second").next.get_target() == "~02");
+    // contents without a narrator are still not allowed
+    assert(FailsToCompileWith("Alice:\n- Hi\n# note\n- Here is the list:", "Invalid code or content!"));
+}
+
 void Tests::TestAll()
 {
     std::cout << "- Test basic functions\n";
@@ -623,6 +674,10 @@ void Tests::TestAll()
     TestKeepingChoices();
     std::cout << "- Test continuing into label\n";
     TestContinuingIntoLabel();
+    std::cout << "- Test labels\n";
+    TestLabels();
+    std::cout << "- Test lines ending with colon\n";
+    TestLinesEndingWithColon();
     std::cout << "- Test expressions\n";
     TestExpressions();
     std::cout << "- Test Dialogues Manager\n";

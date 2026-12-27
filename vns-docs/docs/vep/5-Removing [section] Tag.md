@@ -116,6 +116,8 @@ A section also started without any background image, background music, or charac
 
 If a section does not have any dialogue in it, then remove the tag instead, because there is nothing for a `[label]` to point to.
 
+Each section used to have its own labels, but now they are shared by the entire script. If the same label is used in more than one section, rename them so that each label is only used once.
+
 ### Compiler Behavior
 The VNS 3.0 compiler will emit an error when encountering the `[section]` tag, with a message indicating:
 - If there is no dialogue before the tag (the first section): Remove the tag, as dialogues start with "head" automatically
