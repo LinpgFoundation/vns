@@ -39,4 +39,10 @@ target_link_libraries(vns_lib PRIVATE nlohmann_json::nlohmann_json nlohmann_json
 
 set_property(TARGET vns_lib PROPERTY CXX_STANDARD 20)
 
-# TODO: Add tests and install targets if needed.
+# Add the tests, but not when this project is included by another one, such as vns-python
+if (PROJECT_IS_TOP_LEVEL)
+    enable_testing()
+    add_test(NAME vns COMMAND vns -t ${CMAKE_CURRENT_SOURCE_DIR}/../examples)
+endif ()
+
+# TODO: Add install targets if needed.

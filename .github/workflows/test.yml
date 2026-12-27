@@ -1,0 +1,78 @@
+name: Test
+on:
+    push:
+        branches:
+        - dev
+    pull_request:
+permissions:
+    contents: read
+defaults:
+    run:
+        # unlike PowerShell, which is the default on Windows, bash will stop at the first command that fails
+        shell: bash
+jobs:
+    cpp:
+        name: C++ (${{ matrix.name }})
+        runs-on: ${{ matrix.os }}
+        timeout-minutes: 20
+        env:
+            CXXFLAGS: ${{ matrix.flags }}
+        steps:
+        -   name: Checkout code
+            uses: actions/checkout@v7
+            with:
+                submodules: recursive
+        -   name: Build
+            run: |
+                cmake -S vns-cpp -B build -DCMAKE_BUILD_TYPE=${{ matrix.config }}
+                cmake --build build --config ${{ matrix.config }} --target vns --parallel 4
+        -   name: Run tests
+            run: ctest --test-dir build -C ${{ matrix.config }} --output-on-failure --no-tests=error --timeout 120
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                -   name: Linux
+                    os: ubuntu-latest
+                    config: Release
+                -   name: Windows
+                    os: windows-latest
+                    config: Release
+                -   name: macOS
+                    os: macos-latest
+                    config: Release
+                # memory errors usually go unnoticed in a normal build
+                -   name: Linux with sanitizers
+                    os: ubuntu-latest
+                    config: Debug
+                    flags: -fsanitize=address,undefined -fno-sanitize-recover=all
+    python:
+        name: Python (${{ matrix.os }})
+        runs-on: ${{ matrix.os }}
+        timeout-minutes: 20
+        steps:
+        -   name: Checkout code
+            uses: actions/checkout@v7
+            with:
+                submodules: recursive
+        -   name: Set up Python
+            uses: actions/setup-python@v7
+            with:
+                python-version: '3.14'
+        -   name: Build wheel
+            run: |
+                pip install linpgtoolbox
+                linpgtb --compile vns-python
+                linpgtb --pack vns-python
+        -   name: Run tests
+            # -P is needed to import the installed wheel, instead of the source folder next to tests.py
+            run: |
+                pip install vns-python/dist/*.whl
+                python -P vns-python/tests.py
+        strategy:
+            fail-fast: false
+            matrix:
+                os:
+                - ubuntu-latest
+                - windows-latest
+                - macos-latest

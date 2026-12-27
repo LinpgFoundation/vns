@@ -18,6 +18,8 @@ jobs:
         -   name: Install linpgtoolbox
             run: pip install linpgtoolbox
         -   name: Compile and pack
+            # PowerShell, which is the default on Windows, will continue to pack even if it failed to compile
+            shell: bash
             run: |
                 linpgtb --compile vns-python
                 linpgtb --pack vns-python
