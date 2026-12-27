@@ -1,3 +1,8 @@
+---
+title: "VEP 3: Introducing the [jump] Tag"
+description: "The proposal that added the [jump] tag to VNS, which lets a visual novel script go from a dialogue to any label for branching stories."
+---
+
 # VEP 3 - Introducing [jump] Tag
 ![Static Badge](https://img.shields.io/badge/vns-2.3-blue?style=for-the-badge) ![Static Badge](https://img.shields.io/badge/Status-Final-green?style=for-the-badge "Accepted and implementation complete, or no longer active")
 

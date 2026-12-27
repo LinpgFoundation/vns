@@ -1,3 +1,8 @@
+---
+title: "[bgi] Tag: Background Image"
+description: "Use the [bgi] tag to set or remove the background image of the current and following dialogues in a visual novel script."
+---
+
 # Background image:
 
 Specifies the background image for the current and following dialogues.

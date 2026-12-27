@@ -1,3 +1,8 @@
+---
+title: "[hide] Tag: Hide Characters"
+description: "Use the [hide] tag to remove some of the character images from the screen, or [hide]* to remove all of them, in a visual novel script."
+---
+
 # Hide Character(s)
 
 The `[hide]` tag is used to remove character images from the screen, either selectively or all at once, for the current and subsequent dialogues.

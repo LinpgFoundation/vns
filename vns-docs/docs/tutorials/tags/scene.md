@@ -1,3 +1,8 @@
+---
+title: "[scene] Tag: Start a New Scene"
+description: "Use the [scene] tag to end the current scene and start a new one with a different background image in a visual novel script."
+---
+
 # New Scene
 
 The `[scene]` tag is used to transition to a new scene by displaying a specified background image. The dialogue above it will be marked as the end of the current scene, so the game can show a transition, and the player will not be able to go back to it.

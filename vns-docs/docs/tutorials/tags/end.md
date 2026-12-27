@@ -1,3 +1,8 @@
+---
+title: "[end] Tag: End a Story Branch"
+description: "Use the [end] tag to finish the current branch of a story, so that it does not continue into the next dialogue of a visual novel script."
+---
+
 # End of Current Dialogue Branch
 
 The `[end]` tag is used to mark the conclusion of the current dialogue branch. Once this tag is encountered, the program will recognize that the dialogue or narrative path has finished.

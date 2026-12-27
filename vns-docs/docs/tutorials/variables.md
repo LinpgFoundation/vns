@@ -1,3 +1,8 @@
+---
+title: "Variables and Expressions"
+description: "Use variables in a visual novel script to remember things such as gold or names. Covers types, local and persistent variables, math, and using them in Python."
+---
+
 # Variables
 
 Variables let a story remember things, such as how much gold the player has.

@@ -1,3 +1,8 @@
+---
+title: "Comments and Notes"
+description: "Use // to write comments that are ignored by the VNS compiler, and # to write notes that are kept with a dialogue in the compiled visual novel script."
+---
+
 # Comments:
 
 ```

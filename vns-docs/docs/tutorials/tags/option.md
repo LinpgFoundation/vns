@@ -1,3 +1,8 @@
+---
+title: "[option] Tag: Add Player Choices"
+description: "Use the [option] or [opt] tag to give players choices in a visual novel script, and take each choice to a different branch of the story."
+---
+
 # Option(s)
 
 The `[option]` tag adds interactive choices to the current dialogue, allowing players to select an option and branch the story to a specific label based on their choice.

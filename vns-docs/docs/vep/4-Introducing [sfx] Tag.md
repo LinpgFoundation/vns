@@ -1,3 +1,8 @@
+---
+title: "VEP 4: Introducing the [sfx] Tag"
+description: "The proposal that added the [sfx] tag to VNS, which plays one or more sound effects for a single dialogue in a visual novel script."
+---
+
 # VEP 4 - Introducing [sfx] Tag
 ![Static Badge](https://img.shields.io/badge/vns-2.4-blue?style=for-the-badge) ![Static Badge](https://img.shields.io/badge/Status-Final-green?style=for-the-badge "Accepted and implementation complete, or no longer active")
 

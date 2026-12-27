@@ -1,3 +1,8 @@
+---
+title: "Writing Dialogues"
+description: "How to write dialogues in a visual novel script: put the name of the character first, then each line of text. Use null when there is no narrator."
+---
+
 # Dialogues:
 
 A Dialogue is structured as follows:

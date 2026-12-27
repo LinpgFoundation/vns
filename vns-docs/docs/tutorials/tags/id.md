@@ -1,3 +1,8 @@
+---
+title: "[id] Tag: Script ID"
+description: "Every visual novel script needs an [id] tag. Learn how to give a script a unique ID, and how it is used as the name of the compiled JSON file."
+---
+
 # Script ID
 
 The `[id]` tag assigns a unique identifier to the current dialogue script file. Each script file must have a distinct ID to ensure proper identification and organization within the system.

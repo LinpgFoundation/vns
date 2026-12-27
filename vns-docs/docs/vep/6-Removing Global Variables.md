@@ -1,3 +1,8 @@
+---
+title: "VEP 6: Removing Global Variables"
+description: "Why global variables (@) were removed in VNS 3.0, and how to migrate visual novel scripts from VNS 2 to local or persistent variables."
+---
+
 # VEP 6 - Removing Global Variables
 ![Static Badge](https://img.shields.io/badge/vns-3.0-blue?style=for-the-badge) ![Static Badge](https://img.shields.io/badge/Status-Final-green?style=for-the-badge "Accepted and implementation complete, or no longer active")
 

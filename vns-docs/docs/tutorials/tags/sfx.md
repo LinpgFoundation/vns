@@ -1,3 +1,8 @@
+---
+title: "[sfx] Tag: Sound Effects"
+description: "Use the [sfx] tag to play one or more sound effects when a dialogue appears in a visual novel script. Unlike background music, they only play once."
+---
+
 # Sound effect(s):
 
 Plays one or more sound effects when the next dialogue appears. Unlike background music, sound effects only belong to that dialogue, and will not continue into the ones after it.

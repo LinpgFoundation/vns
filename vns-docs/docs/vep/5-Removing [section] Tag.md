@@ -1,3 +1,8 @@
+---
+title: "VEP 5: Removing the [section] Tag"
+description: "Why the [section] tag was removed in VNS 3.0, and how to migrate visual novel scripts from VNS 2 by using [end] and [label] instead."
+---
+
 # VEP 5 - Removing [section] Tag
 ![Static Badge](https://img.shields.io/badge/vns-3.0-blue?style=for-the-badge) ![Static Badge](https://img.shields.io/badge/Status-Final-green?style=for-the-badge "Accepted and implementation complete, or no longer active")
 

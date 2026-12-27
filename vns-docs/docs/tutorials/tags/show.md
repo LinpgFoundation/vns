@@ -1,3 +1,8 @@
+---
+title: "[show] Tag: Show Characters"
+description: "Use the [show] tag to add character images to the screen without removing the ones that are already there in a visual novel script."
+---
+
 # Show Character(s)
 
 The `[show]` tag is used to display one or more character images on the screen, corresponding to the ongoing and upcoming dialogues. Unlike the `[display]` tag, this does not clear existing images but adds the specified character images alongside any already present.

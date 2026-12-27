@@ -1,3 +1,8 @@
+---
+title: "[bgm] Tag: Background Music"
+description: "Use the [bgm] tag to play, change or stop the background music of the current and following dialogues in a visual novel script."
+---
+
 # Background music:
 
 Specifies the background music for the current and following dialogues.

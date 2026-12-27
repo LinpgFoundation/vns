@@ -1,3 +1,8 @@
+---
+title: "[jump] Tag: Jump to a Label"
+description: "Use the [jump] or [jmp] tag to continue the story from a label in the same visual novel script, or [jump]null to end it."
+---
+
 # Jump:
 
 Jump to a specific label.

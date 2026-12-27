@@ -1,3 +1,8 @@
+---
+title: "[label] Tag: Create a Branch"
+description: "Use the [label] tag to name a dialogue, so that choices and jumps can go to it. Learn the rules of labels and how branching stories continue into them."
+---
+
 # Label
 
 The `[label]` tag is used to create a reference point within the dialogue script. This label can be targeted by branching commands, allowing the flow of the conversation to jump to this specific point.

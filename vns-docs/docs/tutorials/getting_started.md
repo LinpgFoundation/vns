@@ -1,3 +1,8 @@
+---
+title: "Getting Started: Install and Use"
+description: "Install pyvns to load visual novel scripts in Python and go through a story with choices, or build the VNS command line to compile scripts to JSON."
+---
+
 # Getting Started
 
 There are two ways to use VNS: with Python, or from the command line. If you are making a game with Python, then you only need the first one.

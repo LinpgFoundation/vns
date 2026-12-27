@@ -1,3 +1,8 @@
+---
+title: "[vns] Tag: Required VNS Version"
+description: "Use the [vns] tag to choose which versions of VNS a script works with, such as [vns]>=3.0, so that it will not be compiled by the wrong version."
+---
+
 # VNS Version
 
 The `[vns]` tag specifies which versions of VNS the script is written for. The script will not compile if the version of the compiler does not match. This tag is optional.

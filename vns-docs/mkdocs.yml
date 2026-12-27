@@ -30,7 +30,11 @@ nav:
   - 'VEP 4 - Introducing [sfx] Tag' : 'vep/4-Introducing [sfx] Tag.md'
   - 'VEP 5 - Removing [section] Tag' : 'vep/5-Removing [section] Tag.md'
   - 'VEP 6 - Removing Global Variables' : 'vep/6-Removing Global Variables.md'
-site_name: VNS (Visual Novel Script), a universal scripting language for creating
-  in-game dialogues
+site_name: VNS (Visual Novel Script)
+# needed by the sitemap and the canonical links, both of them will be empty without it
+site_url: https://vns.wiki/
+site_description: VNS (Visual Novel Script) is a free, open source scripting language for writing visual novel
+  dialogues, choices and branching stories that work with any game engine.
 theme:
   name: dracula
+  custom_dir: overrides

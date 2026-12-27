@@ -1,3 +1,8 @@
+---
+title: "VEP 1: Variables"
+description: "The proposal that added local and persistent variables to the Visual Novel Script language, with their syntax and the ideas that were rejected."
+---
+
 # VEP 1 - Variables
 ![Static Badge](https://img.shields.io/badge/vns-2.2-blue?style=for-the-badge) ![Static Badge](https://img.shields.io/badge/Status-Final-green?style=for-the-badge "Accepted and implementation complete, or no longer active")
 

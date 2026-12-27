@@ -1,3 +1,8 @@
+---
+title: "Basic Tutorial: Your First Script"
+description: "Learn the basics of writing a visual novel script with VNS: tags, background images, music, characters and dialogues, with an example and its JSON output."
+---
+
 # Basic Tutorials:
 
 ## The Basics of VNS

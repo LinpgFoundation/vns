@@ -1,3 +1,8 @@
+---
+title: "VEP 2: Compiler Version Management"
+description: "The proposal that added the [vns] tag, which lets a visual novel script specify the versions of the VNS language standard that it works with."
+---
+
 # VEP 2 - Language Standard and Compiler Version Management
 ![Static Badge](https://img.shields.io/badge/vns-2.3-blue?style=for-the-badge) ![Static Badge](https://img.shields.io/badge/Status-Final-green?style=for-the-badge "Accepted and implementation complete, or no longer active")
 
