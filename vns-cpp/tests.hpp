@@ -6,8 +6,7 @@
 
 class DialoguesManager;
 
-class Tests
-{
+class Tests {
     static std::filesystem::path inline EXAMPLE_VNS_TEST_FILES_DIR;
     static std::filesystem::path inline EXAMPLE_VNS_TEST_FILE;
     static std::filesystem::path inline EXAMPLE_VNS_BRANCHES_TESTS_FILE;

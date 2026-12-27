@@ -5,17 +5,16 @@
 #include "dialogue.hpp"
 #include "number.hpp"
 
-class DialoguesManager
-{
+class DialoguesManager {
 public:
     // Getter for previous dialogue of current dialogue
-    Dialogue* get_previous();
+    Dialogue *get_previous();
 
     // Getter for current dialogue
-    Dialogue* get_current();
+    Dialogue *get_current();
 
     // load dialogue data from vns or json file, which replaces all dialogues and local variables
-    void load(const std::filesystem::path&);
+    void load(const std::filesystem::path &);
 
     // Check if data is empty
     [[nodiscard]] bool empty() const;
@@ -24,10 +23,10 @@ public:
     void clear();
 
     // Replace all dialogues and local variables, then start from head
-    void update(const dialogues_t&);
+    void update(const dialogues_t &);
 
     // Replace all dialogues and local variables, then start from head
-    void update(const nlohmann::json&);
+    void update(const nlohmann::json &);
 
     // Go to the previous dialogue
     void previous();
@@ -36,20 +35,19 @@ public:
     void next();
 
     // Contains variable
-    bool contains_variable(const std::string&) const;
+    bool contains_variable(const std::string &) const;
 
     // Get variable
-    event_data_t get_variable(const std::string&) const;
+    event_data_t get_variable(const std::string &) const;
 
     // Get variable with Type
-    template <typename T>
-    T get_variable(const std::string& name) const
-    {
+    template<typename T>
+    T get_variable(const std::string &name) const {
         return std::get<T>(get_variable(name));
     }
 
     // Set variable
-    void set_variable(const std::string&, const event_data_t&);
+    void set_variable(const std::string &, const event_data_t &);
 
     // Get data
     [[nodiscard]] dialogues_t to_map() const;
@@ -61,31 +59,31 @@ public:
     [[nodiscard]] std::string get_current_dialogue_id() const;
 
     // Set current dialogue id
-    void set_current_dialogue_id(const std::string&);
+    void set_current_dialogue_id(const std::string &);
 
     // Get all dialogues
-    [[nodiscard]] std::unordered_map<std::string, Dialogue>& get_dialogues();
+    [[nodiscard]] std::unordered_map<std::string, Dialogue> &get_dialogues();
 
     // Set all dialogues
-    void set_dialogues(const dialogues_t&);
+    void set_dialogues(const dialogues_t &);
 
     // Set all dialogues
-    void set_dialogues(const nlohmann::json&);
+    void set_dialogues(const nlohmann::json &);
 
     // Get dialogue data
-    [[nodiscard]] Dialogue& get_dialogue(const std::string&);
+    [[nodiscard]] Dialogue &get_dialogue(const std::string &);
 
     // Set current dialogue data
-    void set_current_dialogue(const dialogue_t&);
+    void set_current_dialogue(const dialogue_t &);
 
     // Set dialogue data
-    void set_dialogue(const std::string&, const dialogue_t&);
+    void set_dialogue(const std::string &, const dialogue_t &);
 
     // Set dialogue data
-    void set_dialogue(const std::string&, const nlohmann::json&);
+    void set_dialogue(const std::string &, const nlohmann::json &);
 
     // Does dialogue with given id exist?
-    bool contains_dialogue(const std::string&) const;
+    bool contains_dialogue(const std::string &) const;
 
     // Remove current dialogue
     void remove_current_dialogue();
@@ -100,9 +98,8 @@ private:
     std::string current_dialog_id_ = "head";
 
     // Replace all dialogues and local variables, then start from head
-    template <typename T>
-    void replace_with(const T& data)
-    {
+    template<typename T>
+    void replace_with(const T &data) {
         // use a new manager, so if anything goes wrong, the current data will not be affected
         DialoguesManager updated;
         // persistent variables are the only thing that outlives a script
@@ -113,10 +110,10 @@ private:
     }
 
     // Parse a string expression
-    Number parse_expression(const std::string&) const;
+    Number parse_expression(const std::string &) const;
 
     // Make sure dialogue exists
-    void ensure_dialogue_existence(const std::string&) const;
+    void ensure_dialogue_existence(const std::string &) const;
 };
 
 #endif

@@ -3,8 +3,7 @@
 
 #include <string>
 
-struct operation
-{
+struct operation {
     constexpr static std::string_view add = "add";
     constexpr static std::string_view subtract = "subtract";
     constexpr static std::string_view multiply = "multiply";
@@ -13,8 +12,7 @@ struct operation
     constexpr static std::string_view set = "set";
 
     static std::string_view get(const char symbol) {
-        switch (symbol)
-        {
+        switch (symbol) {
             case '+':
                 return add;
             case '-':

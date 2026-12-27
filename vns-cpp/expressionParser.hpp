@@ -6,16 +6,14 @@
 #include "event.hpp"
 #include "number.hpp"
 
-class ExpressionParser
-{
+class ExpressionParser {
 public:
     ExpressionParser(
-            const std::string &expression, const std::function<bool(std::string)> &contains_variable,
-            const std::function<event_data_t(std::string)> &get_variable) : index(0),
-                                                                            buffer(expression),
-                                                                            contains_variable_(contains_variable),
-                                                                            get_variable_(get_variable)
-    {
+        const std::string &expression, const std::function<bool(std::string)> &contains_variable,
+        const std::function<event_data_t(std::string)> &get_variable) : index(0),
+                                                                        buffer(expression),
+                                                                        contains_variable_(contains_variable),
+                                                                        get_variable_(get_variable) {
     }
 
     // Parse and evaluate the expression

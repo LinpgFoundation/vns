@@ -7,11 +7,10 @@
 #include <vector>
 
 // Character name preprocessing module
-class Naming
-{
+class Naming {
     std::string name_;
     std::unordered_set<std::string> tags_;
-    inline static std::unordered_map<std::string, std::unordered_set<std::string>> DATABASE_;
+    inline static std::unordered_map<std::string, std::unordered_set<std::string> > DATABASE_;
 
 public:
     explicit Naming(const std::string &);
@@ -36,15 +35,15 @@ public:
 
     [[nodiscard]] bool equal(const Naming &, bool) const;
 
-    static std::unordered_map<std::string, std::unordered_set<std::string>> &get_database();
+    static std::unordered_map<std::string, std::unordered_set<std::string> > &get_database();
 
     static void clear_database();
 
     static void update_database(std::string &);
 
-    static void update_database(const std::unordered_map<std::string, std::unordered_set<std::string>> &);
+    static void update_database(const std::unordered_map<std::string, std::unordered_set<std::string> > &);
 
-    static void update_database(const std::unordered_map<std::string, std::vector<std::string>> &);
+    static void update_database(const std::unordered_map<std::string, std::vector<std::string> > &);
 };
 
 #endif

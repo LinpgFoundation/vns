@@ -11,16 +11,14 @@
 #undef NDEBUG
 #include <cassert>
 
-void Tests::SetTestFolderPath(const std::filesystem::path& dir)
-{
+void Tests::SetTestFolderPath(const std::filesystem::path &dir) {
     EXAMPLE_VNS_TEST_FILES_DIR = dir;
     EXAMPLE_VNS_TEST_FILE = EXAMPLE_VNS_TEST_FILES_DIR / "chapter_example.vns";
     EXAMPLE_VNS_BRANCHES_TESTS_FILE = EXAMPLE_VNS_TEST_FILES_DIR / "chapter_branches_tests.vns";
     EXAMPLE_DUMMY_TEST_FILE = EXAMPLE_VNS_TEST_FILES_DIR / "dummy.txt";
 }
 
-void Tests::TestBasicFunctions()
-{
+void Tests::TestBasicFunctions() {
     // test version compatible feature
     assert(is_version_compatible("", VERSION, REVISION));
     assert(is_version_compatible("<=", VERSION, REVISION));
@@ -34,48 +32,37 @@ void Tests::TestBasicFunctions()
     assert(!is_version_compatible("!>=", VERSION + 1, REVISION));
 }
 
-DialoguesManager Tests::Compile(const std::string& script)
-{
+DialoguesManager Tests::Compile(const std::string &script) {
     ScriptProcessor processor;
     processor.process("[id]1\n[language]English\n" + script);
     return processor.get_output();
 }
 
-std::string Tests::GetCompileError(const std::string& script)
-{
-    try
-    {
+std::string Tests::GetCompileError(const std::string &script) {
+    try {
         Compile(script);
-    }
-    catch (const std::runtime_error& e)
-    {
+    } catch (const std::runtime_error &e) {
         return e.what();
     }
     return {};
 }
 
-std::string Tests::GetPlayError(const std::string& script)
-{
+std::string Tests::GetPlayError(const std::string &script) {
     const dialogues_t dialogues = Compile(script).to_map();
-    try
-    {
+    try {
         DialoguesManager test_dialogues_manager;
         test_dialogues_manager.update(dialogues);
-    }
-    catch (const std::runtime_error& e)
-    {
+    } catch (const std::runtime_error &e) {
         return e.what();
     }
     return {};
 }
 
-bool Tests::FailsToCompileWith(const std::string& script, const std::string& text)
-{
+bool Tests::FailsToCompileWith(const std::string &script, const std::string &text) {
     return GetCompileError(script).find(text) != std::string::npos;
 }
 
-void Tests::TestVersionCompatibility()
-{
+void Tests::TestVersionCompatibility() {
     // use the examples from VEP 2, and do not rely on the version of the current compiler,
     // because the order of the revisions cannot be tested when the current revision is 0
     // 2.3 -> only 2.3
@@ -106,8 +93,7 @@ void Tests::TestVersionCompatibility()
     const std::string dialogue = "\nAlice:\n- Hi";
     const std::string current_version = std::to_string(VERSION) + "." + std::to_string(REVISION);
     const std::string next_version = std::to_string(VERSION) + "." + std::to_string(REVISION + 1);
-    for (const std::string comparator : {"", ">=", "<=", "!>=", "!<="})
-    {
+    for (const std::string comparator: {"", ">=", "<=", "!>=", "!<="}) {
         assert(GetCompileError("[vns]" + comparator + current_version + dialogue).empty());
     }
     assert(FailsToCompileWith("[vns]>=" + next_version + dialogue, "Version incompatible"));
@@ -115,8 +101,7 @@ void Tests::TestVersionCompatibility()
     assert(FailsToCompileWith("[vns]!<=2.3" + dialogue, "Version incompatible"));
 }
 
-void Tests::TestNameWithoutTag()
-{
+void Tests::TestNameWithoutTag() {
     const std::string test_name_str = "maria.png";
     const Naming test_name(test_name_str);
     assert(test_name.get_name() == test_name_str);
@@ -125,8 +110,7 @@ void Tests::TestNameWithoutTag()
     assert(test_name.to_string() == test_name_str);
 }
 
-void Tests::TestNameWithTags()
-{
+void Tests::TestNameWithTags() {
     const std::string test_name_str = "maria.png&silent&hide";
     const std::string test_name_img = "maria.png";
     const Naming test_name(test_name_str);
@@ -141,8 +125,7 @@ void Tests::TestNameWithTags()
     assert(test_name.contains_tag("silent"));
 }
 
-void Tests::TestNullNext()
-{
+void Tests::TestNullNext() {
     const DialogueNext test_null_next;
     assert(test_null_next.is_null());
     assert(!test_null_next.has_multi_targets());
@@ -150,8 +133,7 @@ void Tests::TestNullNext()
     assert(test_null_next.get_target().empty());
 }
 
-void Tests::TestSingleTargetNext()
-{
+void Tests::TestSingleTargetNext() {
     const DialogueNext single_target_next(dialogue_next_t({
         {"type", "default"},
         {"target", "~1"}
@@ -162,8 +144,7 @@ void Tests::TestSingleTargetNext()
     assert(single_target_next.get_target() == "~1");
 }
 
-void Tests::TestMultiTargetsNext()
-{
+void Tests::TestMultiTargetsNext() {
     const std::unordered_map<std::string, std::string> t1 = {{"hello1", "world1"}};
     const std::unordered_map<std::string, std::string> t2 = {{"hello2", "world2"}};
     const multi_targets_t target_v = {t1, t2};
@@ -177,8 +158,7 @@ void Tests::TestMultiTargetsNext()
     assert(multi_targets_next.get_targets().size() == 2);
 }
 
-void Tests::TestScriptProcessor()
-{
+void Tests::TestScriptProcessor() {
     ScriptProcessor test_processor;
     test_processor.process(EXAMPLE_VNS_TEST_FILE);
     assert(test_processor.get_id() == "chapter1_dialogs_English");
@@ -202,8 +182,7 @@ void Tests::TestScriptProcessor()
     assert(test_processor_with_mark.get_output().to_json() == test_processor.get_output().to_json());
 }
 
-void Tests::TestRemovedSyntax()
-{
+void Tests::TestRemovedSyntax() {
     const std::string dialogue = "\nAlice:\n- Hi\n";
     // the first section should be removed (VEP 5)
     assert(FailsToCompileWith("[section]first" + dialogue, "Remove it"));
@@ -215,31 +194,26 @@ void Tests::TestRemovedSyntax()
     assert(!migrated.get_dialogue("head").has_next());
     assert(!migrated.get_dialogue("second").has_previous());
     // global variables should be rejected no matter which side they are on (VEP 6)
-    for (const std::string line : {"@a = 1", "@a += 1", "@a ++", "@a --", "a = @b", "a = 1 + @b", "a += @b"})
-    {
+    for (const std::string line: {"@a = 1", "@a += 1", "@a ++", "@a --", "a = @b", "a = 1 + @b", "a += @b"}) {
         assert(FailsToCompileWith(line + dialogue, "Global variables (@) are removed"));
     }
     // but @ is fine as long as it is just text
     assert(GetCompileError("a = \"alice@example.com\"" + dialogue + "- Hi @Bob").empty());
 }
 
-void Tests::TestMalformedLines()
-{
+void Tests::TestMalformedLines() {
     // malformed lines should be reported like any other error, instead of crashing the program or reading out of bounds
     const std::string dialogue = "\nAlice:\n- Hi";
-    for (const std::string line : {"[", "[bgi", "[bgi bg1.png", "[option yes->end"})
-    {
+    for (const std::string line: {"[", "[bgi", "[bgi bg1.png", "[option yes->end"}) {
         assert(FailsToCompileWith(line + dialogue,
-            "Line 3\n  >>|" + line + "|\nFail to compile due to: Missing ']'"));
+                                  "Line 3\n  >>|" + line + "|\nFail to compile due to: Missing ']'"));
     }
-    for (const std::string line : {"=", "= 1", "====="})
-    {
+    for (const std::string line: {"=", "= 1", "====="}) {
         assert(FailsToCompileWith(line + dialogue,
-            "Line 3\n  >>|" + line + "|\nFail to compile due to: Missing variable name"));
+                                  "Line 3\n  >>|" + line + "|\nFail to compile due to: Missing variable name"));
     }
     // the line number should be the one in the original script, so empty lines and comments also count
-    for (const std::string line : {"[bgi", "[not_a_tag]"})
-    {
+    for (const std::string line: {"[bgi", "[not_a_tag]"}) {
         assert(FailsToCompileWith("\n// comment\n" + dialogue + "\n\n" + line, "Line 9\n  >>|" + line + "|"));
     }
     // a version that is too large to be a number
@@ -249,14 +223,14 @@ void Tests::TestMalformedLines()
     assert(FailsToCompileWith("x = 1", "There has to be at least one dialogue"));
 }
 
-void Tests::TestMalformedVariables()
-{
+void Tests::TestMalformedVariables() {
     // these should be found by the compiler, instead of giving a wrong result or an error that does not make any sense
     const std::string dialogue = "\nAlice:\n- Hi";
     const std::string too_deep = std::string(100000, '(') + "1" + std::string(100000, ')');
-    for (const auto& [line, reason] : std::vector<std::pair<std::string, std::string>>{
+    for (const auto &[line, reason]: std::vector<std::pair<std::string, std::string> >{
              // a part of the expression used to be ignored
-             {"x = 5 5", "Unexpected '5'"}, {"x = 5 $ 3", "Unexpected '$ 3'"}, {"x = (1 + 2)) * 3", "Unexpected ') * 3'"},
+             {"x = 5 5", "Unexpected '5'"}, {"x = 5 $ 3", "Unexpected '$ 3'"},
+             {"x = (1 + 2)) * 3", "Unexpected ') * 3'"},
              {"x = y z", "Unexpected 'z'"}, {"x == 5", "Unexpected '= 5'"}, {"x = 'Alice'", "Unexpected ''Alice''"},
              // something is missing
              {"x = 1 +", "not complete"}, {"x += 2 *", "not complete"}, {"x = (1 + 2", "Expected ')'"},
@@ -264,17 +238,19 @@ void Tests::TestMalformedVariables()
              {"x =", "empty value"}, {"x = \"", "missing close quotation mark"},
              // not a number, or too large to be one
              {"x = 1.2.3", "'1.2.3' is not a number"}, {"x = 99999999999", "out of range"},
-             {"x = -2147483649", "out of range"}, {"x = 1.0e99", "out of range"}, {"x += 1 + 99999999999", "out of range"},
+             {"x = -2147483649", "out of range"}, {"x = 1.0e99", "out of range"},
+             {"x += 1 + 99999999999", "out of range"},
              // only numbers can be calculated
-             {"x += true", "only set a boolean"}, {"x += false", "only set a boolean"}, {"x += \"a\"", "only set a string"},
+             {"x += true", "only set a boolean"}, {"x += false", "only set a boolean"},
+             {"x += \"a\"", "only set a string"},
              // names that cannot be used in an expression
-             {"my gold = 5", "cannot be the name"}, {"my gold ++", "cannot be the name"}, {"5 = 3", "cannot be the name"},
+             {"my gold = 5", "cannot be the name"}, {"my gold ++", "cannot be the name"},
+             {"5 = 3", "cannot be the name"},
              {"x >= 5", "cannot be the name"}, {"& = 5", "cannot be the name"}, {"+= 5", "Missing variable name"},
              {"++", "Missing variable name"},
              // running out of stack will crash the program
              {"x = " + too_deep, "too many levels"}, {"x = 0 + " + std::string(100000, '-') + "1", "too many levels"}
-         })
-    {
+         }) {
         const std::string error = GetCompileError(line + dialogue);
         assert(error.starts_with("Line 3\n") && error.find(reason) != std::string::npos);
     }
@@ -282,22 +258,19 @@ void Tests::TestMalformedVariables()
     assert(GetCompileError("x = 1 / (y - z)" + dialogue).empty());
     assert(GetCompileError("x = " + std::string(20, '(') + "1" + std::string(20, ')') + dialogue).empty());
     // which means that these can only be found when the story is being played
-    for (const std::string line : {"x = y", "x = y + 1", "x = 1\nx += y", "y ++", "y -= 1", "x = &y"})
-    {
+    for (const std::string line: {"x = y", "x = y + 1", "x = 1\nx += y", "y ++", "y -= 1", "x = &y"}) {
         assert(GetPlayError(line + dialogue).find("y' has not been set") != std::string::npos);
     }
     // the result should never turn into a different number just because it is too large
-    for (const std::string line : {
+    for (const std::string line: {
              "x = 2000000000\nx += 2000000000", "x = -2000000000 - 2000000000", "x = 100000 * 100000",
              "x = -2147483648\nx /= -1"
-         })
-    {
+         }) {
         assert(GetPlayError(line + dialogue).find("out of range") != std::string::npos);
     }
 }
 
-void Tests::TestCompiler()
-{
+void Tests::TestCompiler() {
     // compile the file
     Compiler::compile(EXAMPLE_VNS_TEST_FILE, EXAMPLE_VNS_TEST_FILES_DIR);
     // make sure the output file exists
@@ -418,8 +391,7 @@ void Tests::TestCompiler()
     std::filesystem::remove_all(testFolderPath);
 }
 
-void Tests::TestDialoguesManager()
-{
+void Tests::TestDialoguesManager() {
     DialoguesManager test_dialogues_manager;
     // load test file
     test_dialogues_manager.load(EXAMPLE_VNS_TEST_FILE);
@@ -444,10 +416,10 @@ void Tests::TestDialoguesManager()
     assert(test_dialogues_manager.get_variable<int>("mod_n") == 2);
     assert(test_dialogues_manager.get_variable<int>("test_multi") == 9);
     assert(test_dialogues_manager.get_variable<int>("mod_result") ==
-        test_dialogues_manager.get_variable<int>("chapter_passed"));
+           test_dialogues_manager.get_variable<int>("chapter_passed"));
     assert(test_dialogues_manager.get_dialogues().size() == 8);
     assert(test_dialogues_manager.get_current()->has_next() &&
-        test_dialogues_manager.get_current()->next.has_single_target());
+           test_dialogues_manager.get_current()->next.has_single_target());
     assert(test_dialogues_manager.get_current()->next.has_single_target());
     assert(test_dialogues_manager.get_current()->next.get_target() == "branch_choices");
     // go back to head for removal tests
@@ -497,8 +469,7 @@ void Tests::TestDialoguesManager()
     assert(!test_dialogues_manager.get_current()->next.contains_target("jumping_point1"));
 }
 
-void Tests::TestLoadingAnotherScript()
-{
+void Tests::TestLoadingAnotherScript() {
     // what the result should look like if the second script is the only one that has ever been loaded
     DialoguesManager expected_dialogues_manager;
     expected_dialogues_manager.load(EXAMPLE_VNS_BRANCHES_TESTS_FILE);
@@ -521,12 +492,9 @@ void Tests::TestLoadingAnotherScript()
     // the current script should not be affected if the new one cannot be loaded, in this case because of missing head
     test_dialogues_manager.next();
     bool has_failed = false;
-    try
-    {
+    try {
         test_dialogues_manager.update(dialogues_t({{"not_head", {}}}));
-    }
-    catch (const std::runtime_error&)
-    {
+    } catch (const std::runtime_error &) {
         has_failed = true;
     }
     assert(has_failed);
@@ -534,8 +502,7 @@ void Tests::TestLoadingAnotherScript()
     assert(test_dialogues_manager.to_json() == expected_dialogues_manager.to_json());
 }
 
-void Tests::TestBranching()
-{
+void Tests::TestBranching() {
     // try to compile the script
     // Compiler::compile(EXAMPLE_VNS_BRANCHES_TESTS_FILE);
     // init a manager for loading the script
@@ -594,9 +561,8 @@ void Tests::TestBranching()
     assert(!test_dialogues_manager.get_current()->has_next());
 }
 
-void Tests::TestExpressions()
-{
-    const std::vector<std::pair<std::string, event_data_t>> expected_results = {
+void Tests::TestExpressions() {
+    const std::vector<std::pair<std::string, event_data_t> > expected_results = {
         // it should not matter whether the float or the int comes first
         {"x = 1.5 + 2", 3.5f}, {"x = 1.5 - 2", -0.5f}, {"x = 1.5 * 2", 3.0f}, {"x = 1.5 / 2", 0.75f},
         {"x = 2 + 1.5", 3.5f}, {"x = 2 - 1.5", 0.5f}, {"x = 2 * 1.5", 3.0f}, {"x = 3 / 1.5", 2.0f},
@@ -607,39 +573,37 @@ void Tests::TestExpressions()
         // ints should stay as ints
         {"x = 7 - 2 * 3", 1}, {"x = 8 / 2", 4},
         // anything can be negative
-        {"y = 3\nx = -y", -3}, {"y = 1.5\nx = -y", -1.5f}, {"x = 3 * -2", -6}, {"x = 5 - -2", 7}, {"x = -(1 + 2) * 2", -6},
+        {"y = 3\nx = -y", -3}, {"y = 1.5\nx = -y", -1.5f}, {"x = 3 * -2", -6}, {"x = 5 - -2", 7},
+        {"x = -(1 + 2) * 2", -6},
         {"x = -5", -5}, {"x = -2147483648", -2147483647 - 1}, {"x = -2147483648\nx %= -1", 0},
         // spaces and tabs do not matter
         {"x=(1+2)*3", 9}, {"x =  ( 1 +\t2 )  * 3 ", 9},
         // variables can also be in other languages (the bytes are two Chinese characters), or start with a digit
         {"\xE9\x87\x91\xE5\xB8\x81 = 5\nx = \xE9\x87\x91\xE5\xB8\x81 + 1", 6}, {"&2nd_y = 5\nx = &2nd_y * 2", 10},
         // variables can be copied, no matter what they are
-        {"y = \"Hello world\"\nx = y", std::string("Hello world")}, {"y = true\nx = y", true}, {"&y = 1.5\nx = &y", 1.5f}
+        {"y = \"Hello world\"\nx = y", std::string("Hello world")}, {"y = true\nx = y", true},
+        {"&y = 1.5\nx = &y", 1.5f}
     };
-    for (const auto& [lines, expected_result] : expected_results)
-    {
+    for (const auto &[lines, expected_result]: expected_results) {
         DialoguesManager test_dialogues_manager;
         test_dialogues_manager.update(Compile(lines + "\nAlice:\n- Hi").to_map());
         assert(test_dialogues_manager.get_variable("x") == expected_result);
     }
     // dividing by zero should always be an error, no matter what the types are and where the zero is from
-    for (const std::string lines : {
+    for (const std::string lines: {
              "x = 5 / 0", "x = 5.5 / 0", "x = 5 / 0.0", "x = 5.5 / 0.0", "x = 0 / 0", "x = 5 % 0", "x = 5\nx /= 0",
              "x = 5.5\nx /= 0", "x = 5\nx /= 0.0", "x = 5\nx %= 0", "y = 0\nx = 5 / y", "x = 5 / (2 - 2)"
-         })
-    {
+         }) {
         assert(GetPlayError(lines + "\nAlice:\n- Hi").find("by zero") != std::string::npos);
     }
 }
 
-void Tests::TestKeepingChoices()
-{
+void Tests::TestKeepingChoices() {
     // the choices should still be there, no matter which tag comes after them
-    for (const std::string tag : {"", "[end]\n", "[scene]bg.png\n"})
-    {
+    for (const std::string tag: {"", "[end]\n", "[scene]bg.png\n"}) {
         DialoguesManager output = Compile("Alice:\n- Hi\n[option]A->a\n[option]B->b\n" + tag +
-            "[label]a\nAlice:\n- A\n[end]\n[label]b\nAlice:\n- B");
-        const DialogueNext& choices = output.get_dialogue("head").next;
+                                          "[label]a\nAlice:\n- A\n[end]\n[label]b\nAlice:\n- B");
+        const DialogueNext &choices = output.get_dialogue("head").next;
         assert(choices.has_type("options"));
         assert(choices.get_targets().size() == 2);
         assert(choices.contains_target("a"));
@@ -649,11 +613,10 @@ void Tests::TestKeepingChoices()
     }
 }
 
-void Tests::TestContinuingIntoLabel()
-{
+void Tests::TestContinuingIntoLabel() {
     // merge is targeted by a, which should not stop b from continuing into it
     const std::string before_merge = "Alice:\n- Hi\n[option]A->a\n[option]B->b\n"
-        "[label]a\nAlice:\n- A\n[jump]merge\n[label]b\nAlice:\n- B\n";
+            "[label]a\nAlice:\n- A\n[jump]merge\n[label]b\nAlice:\n- B\n";
     const std::string merge = "[label]merge\nAlice:\n- Merge";
     DialoguesManager output = Compile(before_merge + merge);
     assert(output.get_dialogue("a").next.get_target() == "merge");
@@ -668,19 +631,17 @@ void Tests::TestContinuingIntoLabel()
     assert(!output.get_dialogue("b").has_next());
 }
 
-void Tests::TestLabels()
-{
+void Tests::TestLabels() {
     const std::string dialogue = "Alice:\n- Hi\n";
     // jumps and options can only target a label that exists
-    for (const std::string line : {"[jump]nowhere", "[jump_]nowhere", "[option]Go->nowhere"})
-    {
+    for (const std::string line: {"[jump]nowhere", "[jump_]nowhere", "[option]Go->nowhere"}) {
         assert(FailsToCompileWith(dialogue + line,
-            "Line 5\n  >>|" + line + "|\nFail to compile due to: There is no dialogue with label 'nowhere'"));
+                                  "Line 5\n  >>|" + line +
+                                  "|\nFail to compile due to: There is no dialogue with label 'nowhere'"));
         // which also has to have a dialogue
         assert(FailsToCompileWith(dialogue + line + "\n[label]nowhere", "There is no dialogue with label 'nowhere'"));
     }
-    for (const std::string line : {"[jump]", "[jump_]", "[option]Go->"})
-    {
+    for (const std::string line: {"[jump]", "[jump_]", "[option]Go->"}) {
         assert(FailsToCompileWith(dialogue + line, "Missing the label to go to"));
     }
     // other than null, which means there is nowhere to go
@@ -690,10 +651,11 @@ void Tests::TestLabels()
     assert(FailsToCompileWith("[option]Go->a\n[label]a\n" + dialogue, "there is not previous dialogue"));
     // a label cannot be used twice, or be the same as the id of another dialogue
     assert(FailsToCompileWith(dialogue + "[label]a\n" + dialogue + "[label]a\n" + dialogue,
-        "Line 8\n  >>|[label]a|\nFail to compile due to: 'a' is already used by another dialogue"));
+                              "Line 8\n  >>|[label]a|\nFail to compile due to: 'a' is already used by another dialogue"));
     assert(FailsToCompileWith(dialogue + "[label]~02\n" + dialogue + dialogue, "'~02' is already used"));
     // the first dialogue is always head, but it should still be possible to target it with its label
-    DialoguesManager output = Compile("[label]start\n" + dialogue + dialogue + "[option]Again->start\n[option]Leave->end\n"
+    DialoguesManager output = Compile(
+        "[label]start\n" + dialogue + dialogue + "[option]Again->start\n[option]Leave->end\n"
         "[label]end\n" + dialogue);
     assert(output.contains_dialogue("head"));
     assert(output.get_dialogue("~01").next.contains_target("head"));
@@ -701,8 +663,7 @@ void Tests::TestLabels()
     assert(FailsToCompileWith("[label]start\n" + dialogue + "[label]start\n" + dialogue, "'start' is already used"));
 }
 
-void Tests::TestLinesEndingWithColon()
-{
+void Tests::TestLinesEndingWithColon() {
     // only a narrator can start a dialogue, even though notes and contents can also end with a colon
     DialoguesManager output = Compile("# Characters:\nAlice:\n- Here is the list:\n[jump]second\n"
         "[label]second\n# Scene 2:\nBob:\n- Hi\nBob:\n- Bye");
@@ -716,21 +677,19 @@ void Tests::TestLinesEndingWithColon()
     assert(FailsToCompileWith("Alice:\n- Hi\n# note\n- Here is the list:", "Invalid code or content!"));
 }
 
-void Tests::TestCommentsAndNotes()
-{
+void Tests::TestCommentsAndNotes() {
     // comments should be removed, but links should be kept
-    const std::vector<std::pair<std::string, std::string>> expected_contents = {
+    const std::vector<std::pair<std::string, std::string> > expected_contents = {
         {"See https://vns.wiki now", "See https://vns.wiki now"},
         {"See https://vns.wiki//docs // comment", "See https://vns.wiki//docs"},
         {"https://vns.wiki", "https://vns.wiki"},
         {"Hi // see https://vns.wiki", "Hi"}, {"Hi//comment", "Hi"}, {"Here:// comment", "Here:"}
     };
-    for (const auto& [content, expected_content] : expected_contents)
-    {
+    for (const auto &[content, expected_content]: expected_contents) {
         assert(Compile("Alice:\n- " + content).get_dialogue("head").contents == std::vector{expected_content});
     }
     assert(Compile("[bgm]https://vns.wiki/a.ogg // comment\nAlice:\n- Hi").get_dialogue("head").background_music ==
-        "https://vns.wiki/a.ogg");
+           "https://vns.wiki/a.ogg");
     assert(Compile("// https://vns.wiki\nThe dev://comment\n- Hi").get_dialogue("head").narrator == "The dev");
     // which includes links in a variable
     DialoguesManager test_dialogues_manager;
@@ -738,11 +697,10 @@ void Tests::TestCommentsAndNotes()
     assert(test_dialogues_manager.get_variable<std::string>("x") == "https://vns.wiki");
     // notes do not need a space after #, and the ones without anything should be ignored
     assert(Compile("#\n#first\n# second\n#\nAlice:\n- Hi").get_dialogue("head").notes ==
-        (std::vector<std::string>{"first", "second"}));
+           (std::vector<std::string>{"first", "second"}));
 }
 
-void Tests::TestExtraSpaces()
-{
+void Tests::TestExtraSpaces() {
     const std::vector<std::string> names = {"a", "b"};
     DialoguesManager output = Compile("[sfx]  a   b\n[show]c  a \t b\n[hide]c  d\nAlice:\n- Hi");
     assert(output.get_dialogue("head").sound_effects == names);
@@ -751,8 +709,7 @@ void Tests::TestExtraSpaces()
     assert(output.get_dialogue("head").character_images == (std::vector<std::string>{"a&silent", "b&silent"}));
 }
 
-void Tests::TestOutdatedFile()
-{
+void Tests::TestOutdatedFile() {
     // dialogues were inside of sections before 3.0
     nlohmann::json data = {
         {"compiler", {{"version", 2}, {"reversion", 4}, {"patch", 0}, {"compiledAt", 0}}},
@@ -760,12 +717,9 @@ void Tests::TestOutdatedFile()
     };
     assert(!Validator::validate(data));
     std::string error;
-    try
-    {
+    try {
         Validator::ensure(data);
-    }
-    catch (const std::runtime_error& e)
-    {
+    } catch (const std::runtime_error &e) {
         error = e.what();
     }
     assert(error.find("(it was compiled by VNS 2, please compile the script again with VNS ") != std::string::npos);
@@ -780,8 +734,7 @@ void Tests::TestOutdatedFile()
     assert(!Validator::validate(data));
 }
 
-void Tests::TestAll()
-{
+void Tests::TestAll() {
     std::cout << "- Test basic functions\n";
     TestBasicFunctions();
     std::cout << "- Test version compatibility\n";

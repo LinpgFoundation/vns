@@ -10,18 +10,14 @@ namespace py = pybind11;
 
 // By default, pybind11 will try everything it can to convert a value that does not fit any of the types, and everything
 // can be a bool, so an int that is too large would become True. Only accept the exact types, and raise an error if not.
-template <>
-struct pybind11::detail::type_caster<event_data_t> : variant_caster<event_data_t>
-{
-    bool load(const handle src, bool)
-    {
+template<>
+struct pybind11::detail::type_caster<event_data_t> : variant_caster<event_data_t> {
+    bool load(const handle src, bool) {
         return variant_caster::load(src, false);
     }
 };
 
-PYBIND11_MODULE(vns_python_wrapper, m)
-{
-
+PYBIND11_MODULE(vns_python_wrapper, m) {
     // Add docstring for the module
     m.doc() = "Python bindings for the VNS C++ library";
 
@@ -47,12 +43,12 @@ PYBIND11_MODULE(vns_python_wrapper, m)
             .def_static("update_database", py::overload_cast<std::string &>(&Naming::update_database),
                         "Update the character naming database from a JSON string")
             .def_static("update_database",
-                        py::overload_cast<const std::unordered_map<std::string, std::unordered_set<std::string>> &>(
-                                &Naming::update_database),
+                        py::overload_cast<const std::unordered_map<std::string, std::unordered_set<std::string> > &>(
+                            &Naming::update_database),
                         "Update the character naming database from a dict of names and sets of tags")
             .def_static("update_database",
-                        py::overload_cast<const std::unordered_map<std::string, std::vector<std::string>> &>(
-                                &Naming::update_database),
+                        py::overload_cast<const std::unordered_map<std::string, std::vector<std::string> > &>(
+                            &Naming::update_database),
                         "Update the character naming database from a dict of names and vectors of tags");
 
     py::class_<Compiler>(m, "Compiler", "Compiler for compiling vns files")
@@ -147,7 +143,7 @@ PYBIND11_MODULE(vns_python_wrapper, m)
                  "Get dialogue data by ID")
             .def("set_current_dialogue", &DialoguesManager::set_current_dialogue, "Set current dialogue data")
             .def("set_dialogue", py::overload_cast<const std::string &, const dialogue_t &>(
-                    &DialoguesManager::set_dialogue), "Set dialogue data by ID")
+                     &DialoguesManager::set_dialogue), "Set dialogue data by ID")
             .def("contains_dialogue", &DialoguesManager::contains_dialogue,
                  "Check if dialogue with given ID exists")
             .def("remove_current_dialogue", &DialoguesManager::remove_current_dialogue, "Remove current dialogue")

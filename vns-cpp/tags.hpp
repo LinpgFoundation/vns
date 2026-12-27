@@ -3,8 +3,7 @@
 
 #include <string_view>
 
-struct tags
-{
+struct tags {
     constexpr static std::string_view vns = "vns";
     constexpr static std::string_view background_image = "bgi";
     constexpr static std::string_view background_music = "bgm";

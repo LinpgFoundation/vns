@@ -8,32 +8,27 @@
 #include <variant>
 #include <nlohmann/json.hpp>
 
-using multi_targets_t = std::vector<std::unordered_map<std::string, std::string>>;
+using multi_targets_t = std::vector<std::unordered_map<std::string, std::string> >;
 
 using dialogue_next_target_t = std::variant<std::string, multi_targets_t>;
 
 using dialogue_next_t = std::unordered_map<std::string, dialogue_next_target_t>;
 
-class DialogueNext
-{
+class DialogueNext {
 public:
-    DialogueNext(std::string type, dialogue_next_target_t target) : type_(std::move(type)), target_(std::move(target))
-    {
+    DialogueNext(std::string type, dialogue_next_target_t target) : type_(std::move(type)), target_(std::move(target)) {
     }
 
     explicit DialogueNext(const dialogue_next_t &data) : DialogueNext(
-            data.contains("type") ? std::get<std::string>(data.at("type")) : "default",
-            data.contains("target") ? data.at("target") : std::string())
-    {
+        data.contains("type") ? std::get<std::string>(data.at("type")) : "default",
+        data.contains("target") ? data.at("target") : std::string()) {
     }
 
     explicit DialogueNext(const nlohmann::json &data) : DialogueNext(
-            data.contains("type") ? data.at("type") : "default", retrieve_target(data))
-    {
+        data.contains("type") ? data.at("type") : "default", retrieve_target(data)) {
     }
 
-    DialogueNext() : DialogueNext("default", std::string())
-    {
+    DialogueNext() : DialogueNext("default", std::string()) {
     }
 
     [[nodiscard]] std::string get_type() const;
@@ -42,7 +37,7 @@ public:
 
     [[nodiscard]] std::string get_target() const;
 
-    [[nodiscard]] std::vector<std::unordered_map<std::string, std::string>> get_targets() const;
+    [[nodiscard]] std::vector<std::unordered_map<std::string, std::string> > get_targets() const;
 
     [[nodiscard]] bool has_single_target() const;
 

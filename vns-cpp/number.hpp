@@ -7,11 +7,8 @@
 
 using number_t = std::variant<int, float>;
 
-struct Number
-{
-
-    explicit Number(const number_t &data) : value(data)
-    {
+struct Number {
+    explicit Number(const number_t &data) : value(data) {
     }
 
     // get the number if the entire text is a number, and throw an error if the number is out of range

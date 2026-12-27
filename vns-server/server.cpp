@@ -8,27 +8,21 @@
 #include "extern/vns-cpp/version.hpp"
 
 // HTTP
-int main(const int argc, char **argv)
-{
+int main(const int argc, char **argv) {
     // process arguments
     const std::unordered_set<std::string> arguments_with_input = {"-p", "-a"};
     const std::unordered_set<std::string> arguments_without_input = {"-d"};
     std::unordered_map<std::string, std::string> arguments_map;
-    for (size_t i = 1; i < argc; ++i)
-    {
-        if (std::string current_arg = argv[i]; arguments_with_input.contains(current_arg))
-        {
-            if (i + 1 >= argc)
-            {
+    for (size_t i = 1; i < argc; ++i) {
+        if (std::string current_arg = argv[i]; arguments_with_input.contains(current_arg)) {
+            if (i + 1 >= argc) {
                 std::cerr << "Error: " << current_arg << " requires an argument" << std::endl;
                 return 1;
             }
             arguments_map[current_arg] = argv[++i];
-        } else if (arguments_without_input.contains(current_arg))
-        {
+        } else if (arguments_without_input.contains(current_arg)) {
             arguments_map[current_arg].clear();
-        } else
-        {
+        } else {
             std::cout << "Unknown argument " << current_arg << ", ignored." << std::endl;
         }
     }
@@ -63,20 +57,17 @@ int main(const int argc, char **argv)
             return req_j.contains("data") ? Compiler::load_as_string(data) : std::string();
         };
         std::string compiled;
-        if (req_j.contains("namings"))
-        {
-            const auto namings = req_j["namings"].get<std::unordered_map<std::string, std::vector<std::string>>>();
+        if (req_j.contains("namings")) {
+            const auto namings = req_j["namings"].get<std::unordered_map<std::string, std::vector<std::string> > >();
             // nothing else can be compiled at the same time, because the namings are only for this request
             const std::unique_lock lock(naming_mutex);
             // remove them afterward, even if it failed to compile
-            const struct NamingCleaner
-            {
+            const struct NamingCleaner {
                 ~NamingCleaner() { Naming::clear_database(); }
             } cleaner{};
             Naming::update_database(namings);
             compiled = compile();
-        } else
-        {
+        } else {
             const std::shared_lock lock(naming_mutex);
             compiled = compile();
         }
@@ -92,7 +83,8 @@ int main(const int argc, char **argv)
     svr.Post("/post/validate", [](const httplib::Request &req, httplib::Response &res) {
         // Respond with result
         const nlohmann::json response = {
-                {"result", !req.body.empty() && Validator::validate(nlohmann::json::parse(req.body))}};
+            {"result", !req.body.empty() && Validator::validate(nlohmann::json::parse(req.body))}
+        };
 
         // return result
         res.set_content(response.dump(), "application/json");
@@ -105,9 +97,11 @@ int main(const int argc, char **argv)
 
     // Get compiler version
     svr.Get("/get/version", [](const httplib::Request &, httplib::Response &res) {
-        const nlohmann::json response = {{"version",   VERSION},
-                                         {"reversion", REVISION},
-                                         {"patch",     PATCH}};
+        const nlohmann::json response = {
+            {"version", VERSION},
+            {"reversion", REVISION},
+            {"patch", PATCH}
+        };
         res.set_content(response.dump(), "application/json");
     });
 
