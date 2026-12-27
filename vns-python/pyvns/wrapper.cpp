@@ -8,6 +8,17 @@
 
 namespace py = pybind11;
 
+// By default, pybind11 will try everything it can to convert a value that does not fit any of the types, and everything
+// can be a bool, so an int that is too large would become True. Only accept the exact types, and raise an error if not.
+template <>
+struct pybind11::detail::type_caster<event_data_t> : variant_caster<event_data_t>
+{
+    bool load(const handle src, bool)
+    {
+        return variant_caster::load(src, false);
+    }
+};
+
 PYBIND11_MODULE(vns_python_wrapper, m)
 {
 

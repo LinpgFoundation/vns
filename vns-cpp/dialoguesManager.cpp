@@ -1,5 +1,6 @@
 #include <sstream>
 #include "dialoguesManager.hpp"
+#include "functions.hpp"
 #include "scriptProcessor.hpp"
 #include "expressionParser.hpp"
 #include "validator.hpp"
@@ -89,6 +90,10 @@ bool DialoguesManager::contains_variable(const std::string& name) const
 // Get variable
 event_data_t DialoguesManager::get_variable(const std::string& name) const
 {
+    if (!contains_variable(name))
+    {
+        throw std::out_of_range("Variable '" + name + "' has not been set");
+    }
     if (name.starts_with('&'))
     {
         return persistent_variables_.at(name);
@@ -186,6 +191,11 @@ void DialoguesManager::set_current_dialogue_id(const std::string& id)
         }
         else
         {
+            // a variable has to be set before it can be changed
+            if (!contains_variable(e.target))
+            {
+                throw std::runtime_error("Variable '" + e.target + "' has not been set");
+            }
             const event_data_t current_value = get_variable(e.target);
 
             // make sure the source variable is a number

@@ -1,6 +1,7 @@
 #ifndef NUMBER_HPP
 #define NUMBER_HPP
 
+#include <optional>
 #include <variant>
 #include <string>
 
@@ -12,6 +13,9 @@ struct Number
     explicit Number(const number_t &data) : value(data)
     {
     }
+
+    // get the number if the entire text is a number, and throw an error if the number is out of range
+    [[nodiscard]] static std::optional<Number> from_string(const std::string &);
 
     void add(const Number &);
 

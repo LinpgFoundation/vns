@@ -3,6 +3,7 @@
 #include <stdexcept>
 #include <fstream>
 #include <sstream>
+#include "expressionParser.hpp"
 #include "functions.hpp"
 #include "scriptProcessor.hpp"
 #include "naming.hpp"
@@ -99,6 +100,25 @@ std::string ScriptProcessor::find_target(const std::string& label, const size_t&
     return targets_.at(label);
 }
 
+// make sure the variable can also be used in an expression after it has been set
+void ScriptProcessor::ensure_variable_name(const std::string& name, const size_t& line_index) const
+{
+    if (name.empty())
+    {
+        terminated("Missing variable name", line_index);
+    }
+    // reject global variables (VEP 6)
+    if (name.starts_with('@'))
+    {
+        terminated(global_variable_error, line_index);
+    }
+    if (!ExpressionParser::is_variable_name(name))
+    {
+        terminated("'" + name + "' cannot be the name of a variable, use letters, numbers and underscores instead",
+                   line_index);
+    }
+}
+
 [[noreturn]] void ScriptProcessor::terminated(const std::string& reason) const
 {
     std::stringstream errMsg;
@@ -173,17 +193,20 @@ void ScriptProcessor::process(const std::filesystem::path& path)
         terminated("File does not exist!");
     }
 
-    // read file
-    if (path_.extension() == SCRIPTS_FILE_EXTENSION)
+    // make sure the file is a script
+    if (path_.extension() != SCRIPTS_FILE_EXTENSION)
     {
-        try
-        {
-            load_file_as_lines(path_, lines_);
-        }
-        catch ([[maybe_unused]] const std::exception& e)
-        {
-            terminated("File is occupied!");
-        }
+        terminated("Only " + SCRIPTS_FILE_EXTENSION + " files can be compiled!");
+    }
+
+    // read file
+    try
+    {
+        load_file_as_lines(path_, lines_);
+    }
+    catch ([[maybe_unused]] const std::exception& e)
+    {
+        terminated("File is occupied!");
     }
     continue_process();
 }
@@ -260,6 +283,11 @@ void ScriptProcessor::continue_process()
                 {
                     terminated(e.what(), i, tag);
                 }
+                // the version is too large to be a number
+                catch (const std::out_of_range&)
+                {
+                    terminated("Invalid tag value", i, tag);
+                }
                 // throw error if it is not compatible
                 if (!is_script_compatible)
                 {
@@ -312,6 +340,11 @@ void ScriptProcessor::continue_process()
     }
 
     convert(0);
+    // a story has to start from somewhere, and the result will not be valid without head
+    if (output_.empty())
+    {
+        terminated("There has to be at least one dialogue!");
+    }
     lines_.clear();
 }
 
@@ -603,17 +636,13 @@ void ScriptProcessor::convert(const size_t starting_index)
             // get the name of the variable
             const std::string variable_name = trim(
                 current_line.substr(0, variable_action != operation::set ? eql_location - 1 : eql_location));
-            // reject global variables (VEP 6)
-            if (variable_name.starts_with('@'))
-            {
-                terminated(global_variable_error, line_index);
-            }
+            ensure_variable_name(variable_name, line_index);
             // get the value of the variable
             const std::string variable_value = trim(current_line.substr(eql_location + 1));
             // make sure variable_value is not empty
             if (variable_value.empty())
             {
-                throw std::runtime_error(variable_name + " has empty value!");
+                terminated(variable_name + " has empty value!", line_index);
             }
             // create a variant for holding
             event_data_t event_value;
@@ -622,7 +651,7 @@ void ScriptProcessor::convert(const size_t starting_index)
             {
                 if (variable_action != operation::set)
                 {
-                    terminated("You can only set a boolean variable!");
+                    terminated("You can only set a boolean variable!", line_index);
                 }
                 event_value = true;
             }
@@ -631,20 +660,21 @@ void ScriptProcessor::convert(const size_t starting_index)
             {
                 if (variable_action != operation::set)
                 {
-                    terminated("You can only set a boolean variable!");
+                    terminated("You can only set a boolean variable!", line_index);
                 }
                 event_value = false;
             }
             // if variable value is string
             else if (variable_value.starts_with('"'))
             {
-                if (!variable_value.ends_with('"'))
+                // the quotation mark at the beginning cannot be the one that closes the string
+                if (variable_value.size() < 2 || !variable_value.ends_with('"'))
                 {
                     terminated("Possible missing close quotation mark for string", line_index);
                 }
                 if (variable_action != operation::set)
                 {
-                    terminated("You can only set a string variable!");
+                    terminated("You can only set a string variable!", line_index);
                 }
                 event_value = variable_value;
             }
@@ -655,35 +685,25 @@ void ScriptProcessor::convert(const size_t starting_index)
                 {
                     terminated(global_variable_error, line_index);
                 }
-                size_t pos;
-                // if variable value is float number
-                if (variable_value.find('.') != std::string::npos)
+                try
                 {
-                    try
+                    // if variable value is a number
+                    if (const std::optional<Number> number = Number::from_string(variable_value); number.has_value())
                     {
-                        event_value = std::stof(variable_value, &pos);
+                        event_value = number->is_int()
+                                          ? event_data_t(number->get_int())
+                                          : event_data_t(number->get_float());
                     }
-                    catch (std::invalid_argument&)
+                    // if not, then it has to be a math expression, or the name of another variable
+                    else
                     {
-                        pos = 0;
+                        ExpressionParser::validate(variable_value);
+                        event_value = variable_value;
                     }
                 }
-                // if variable value is int number?
-                else
+                catch (const std::runtime_error& e)
                 {
-                    try
-                    {
-                        event_value = std::stoi(variable_value, &pos);
-                    }
-                    catch (std::invalid_argument&)
-                    {
-                        pos = 0;
-                    }
-                }
-                // If not all characters were processed, then assume it is a number / math expression
-                if (pos != variable_value.size())
-                {
-                    event_value = variable_value;
+                    terminated(e.what(), line_index);
                 }
             }
             current_data_.events.emplace_back(variable_action, variable_name, event_value);
@@ -691,21 +711,13 @@ void ScriptProcessor::convert(const size_t starting_index)
         else if (current_line.ends_with("++"))
         {
             const std::string variable_name = trim(current_line.substr(0, current_line.size() - 2));
-            // reject global variables (VEP 6)
-            if (variable_name.starts_with('@'))
-            {
-                terminated(global_variable_error, line_index);
-            }
+            ensure_variable_name(variable_name, line_index);
             current_data_.events.emplace_back(operation::add, variable_name, 1);
         }
         else if (current_line.ends_with("--"))
         {
             const std::string variable_name = trim(current_line.substr(0, current_line.size() - 2));
-            // reject global variables (VEP 6)
-            if (variable_name.starts_with('@'))
-            {
-                terminated(global_variable_error, line_index);
-            }
+            ensure_variable_name(variable_name, line_index);
             current_data_.events.emplace_back(operation::subtract, variable_name, 1);
         }
         else

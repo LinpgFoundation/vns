@@ -3,7 +3,7 @@ import os
 import tempfile
 from collections.abc import Callable
 
-from pyvns import Compiler, DialoguesManager, Naming
+from pyvns import Compiler, DialoguesManager, Event, Naming
 from pyvns.vns_python_wrapper import DialogueNext, Validator
 
 EXAMPLES_DIR = os.path.join(os.path.dirname(__file__), "..", "examples")
@@ -124,6 +124,32 @@ def test_variables() -> None:
     manager.set_variable("gold", 5)
     assert manager.get_variable("gold") == 5
     assert not manager.contains_variable("silver")
+    try:
+        manager.get_variable("silver")
+        raise AssertionError("This variable should not exist")
+    except IndexError as e:
+        assert "'silver' has not been set" in str(e)
+
+
+def test_setting_variables() -> None:
+    manager = DialoguesManager()
+    for value in (True, False, 0, 1, -(2**31), 2**31 - 1, 1.5, "", "text"):
+        manager.set_variable("x", value)
+        result = manager.get_variable("x")
+        assert result == value and type(result) is type(value), result
+    # these used to become True or False
+    for unsupported in (2**31, -(2**31) - 1, None):
+        for func in (
+            lambda: manager.set_variable("x", unsupported),  # type: ignore[arg-type]
+            lambda: Event("set", "x", unsupported),  # type: ignore[arg-type]
+            lambda: manager.set_dialogue("head", {"events": [{"type": "set", "target": "x", "value": unsupported}]}),  # type: ignore
+        ):
+            try:
+                func()
+            except TypeError:
+                continue
+            raise AssertionError(f"{unsupported} should not be accepted")
+    assert manager.get_variable("x") == "text"
 
 
 def test_loading_another_script() -> None:
@@ -191,6 +217,13 @@ def test_broken_scripts() -> None:
         "[option]Yes": "'->' cannot be found",
         "[section]old": "The [section] tag is removed in VNS 3.0",
         "x = @old + 1": "Global variables (@) are removed in VNS 3.0",
+        # these used to be a different type of error without the line number, or no error at all
+        "x = 99999999999": "out of range",
+        "x = 5 5": "Unexpected '5'",
+        "x = 1 +": "not complete",
+        "x =": "empty value",
+        "x += true": "only set a boolean",
+        "x = " + "(" * 200000: "too many levels",
     }.items():
         error = get_error("[id]1\n[language]English\n\n// comment\nAlice:\n- Hi\n" + line)
         assert "line 7" in error and reason in error, error
@@ -199,10 +232,14 @@ def test_broken_scripts() -> None:
         "x = 1.5\nx /= 0": "by zero",
         "x = true\nx += 1": "because it is a bool",
         'x = "text"\nx += 1': "because it is a string",
+        "x = y + 1": "'y' has not been set",
+        "y ++": "'y' has not been set",
     }.items():
         script = "[id]1\n[language]English\n" + lines + "\nAlice:\n- Hi"
         error = get_error(script, DialoguesManager().load)
         assert reason in error, error
+    assert "at least one dialogue" in get_error("[id]1\n[language]English")
+    assert "Only .vns files" in get_error("[id]1", extension=".txt")
 
 
 if __name__ == "__main__":

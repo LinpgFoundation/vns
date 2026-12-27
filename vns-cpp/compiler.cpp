@@ -88,7 +88,8 @@ void Compiler::compile(const std::filesystem::path& path, const std::filesystem:
             }
         }
     }
-    else if (path.extension() == ScriptProcessor::SCRIPTS_FILE_EXTENSION)
+    // if it is not a script, then there will be an error, instead of doing nothing without telling anyone
+    else
     {
         compile_script(path, out_dir);
     }

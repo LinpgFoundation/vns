@@ -1,3 +1,5 @@
+#include <mutex>
+#include <shared_mutex>
 #include "httplib.h"
 #include "extern/vns-cpp/compiler.hpp"
 #include "extern/vns-cpp/schema.hpp"
@@ -16,6 +18,11 @@ int main(const int argc, char **argv)
     {
         if (std::string current_arg = argv[i]; arguments_with_input.contains(current_arg))
         {
+            if (i + 1 >= argc)
+            {
+                std::cerr << "Error: " << current_arg << " requires an argument" << std::endl;
+                return 1;
+            }
             arguments_map[current_arg] = argv[++i];
         } else if (arguments_without_input.contains(current_arg))
         {
@@ -38,8 +45,11 @@ int main(const int argc, char **argv)
     // Create a server object
     httplib::Server svr;
 
+    // requests are handled at the same time, but all of them are sharing the same naming database
+    std::shared_mutex naming_mutex;
+
     //Handling compile request
-    svr.Post("/post/compile", [&DEBUG](const httplib::Request &req, httplib::Response &res) {
+    svr.Post("/post/compile", [&DEBUG, &naming_mutex](const httplib::Request &req, httplib::Response &res) {
         // Output the request body
         if (DEBUG)
             std::cout << "Received POST request with body: " << req.body << std::endl;
@@ -47,13 +57,29 @@ int main(const int argc, char **argv)
         // parse body to json
         const nlohmann::json req_j = nlohmann::json::parse(req.body);
 
-        // update naming database
-        if (req_j.contains("namings"))
-            Naming::update_database(req_j["namings"].get<std::unordered_map<std::string, std::vector<std::string>>>());
-
         // compile raw vns data
-        const std::string compiled = req_j.contains("data") ? Compiler::load_as_string(req_j["data"].get<std::string>())
-                                                            : std::string();
+        const std::string data = req_j.contains("data") ? req_j["data"].get<std::string>() : std::string();
+        const auto compile = [&req_j, &data] {
+            return req_j.contains("data") ? Compiler::load_as_string(data) : std::string();
+        };
+        std::string compiled;
+        if (req_j.contains("namings"))
+        {
+            const auto namings = req_j["namings"].get<std::unordered_map<std::string, std::vector<std::string>>>();
+            // nothing else can be compiled at the same time, because the namings are only for this request
+            const std::unique_lock lock(naming_mutex);
+            // remove them afterward, even if it failed to compile
+            const struct NamingCleaner
+            {
+                ~NamingCleaner() { Naming::clear_database(); }
+            } cleaner{};
+            Naming::update_database(namings);
+            compiled = compile();
+        } else
+        {
+            const std::shared_lock lock(naming_mutex);
+            compiled = compile();
+        }
 
         if (DEBUG)
             std::cout << "result: " << compiled << std::endl;

@@ -1,6 +1,39 @@
+#include <cstdint>
+#include <limits>
 #include <stdexcept>
 #include "number.hpp"
 #include "operation.hpp"
+
+// make sure the result still fits in an int, otherwise it will turn into a completely different number
+static int to_int(const int64_t result)
+{
+    if (result < std::numeric_limits<int>::min() || result > std::numeric_limits<int>::max())
+    {
+        throw std::runtime_error("The result " + std::to_string(result) + " is out of range");
+    }
+    return static_cast<int>(result);
+}
+
+std::optional<Number> Number::from_string(const std::string &text)
+{
+    try
+    {
+        size_t pos;
+        const number_t number = text.find('.') != std::string::npos
+                                    ? number_t(std::stof(text, &pos))
+                                    : number_t(std::stoi(text, &pos));
+        // if not all characters were processed, then it is something else that starts with a number
+        return pos == text.size() ? std::optional(Number(number)) : std::nullopt;
+    }
+    catch (const std::invalid_argument &)
+    {
+        return std::nullopt;
+    }
+    catch (const std::out_of_range &)
+    {
+        throw std::runtime_error("There is a number out of range in '" + text + "'");
+    }
+}
 
 void Number::add(const Number &o)
 {
@@ -14,7 +47,7 @@ void Number::add(const Number &o)
     } else
     {
         // If both values are ints, perform int addition.
-        value = std::get<int>(value) + std::get<int>(o.value);
+        value = to_int(static_cast<int64_t>(std::get<int>(value)) + std::get<int>(o.value));
     }
 }
 
@@ -30,7 +63,7 @@ void Number::subtract(const Number &o)
     } else
     {
         // If both values are ints, perform int subtraction.
-        value = std::get<int>(value) - std::get<int>(o.value);
+        value = to_int(static_cast<int64_t>(std::get<int>(value)) - std::get<int>(o.value));
     }
 }
 
@@ -46,7 +79,7 @@ void Number::multiply(const Number &o)
     } else
     {
         // If both values are ints, perform int multiplication.
-        value = std::get<int>(value) * std::get<int>(o.value);
+        value = to_int(static_cast<int64_t>(std::get<int>(value)) * std::get<int>(o.value));
     }
 }
 
@@ -67,10 +100,10 @@ void Number::divide(const Number &o)
     } else
     {
         // Check if the division results in a non-integer value when both are ints
-        const int dividend = std::get<int>(value);
-        if (const int divisor = std::get<int>(o.value); dividend % divisor == 0) {
+        const int64_t dividend = std::get<int>(value);
+        if (const int64_t divisor = std::get<int>(o.value); dividend % divisor == 0) {
             // Division results in an integer value
-            value = dividend / divisor;
+            value = to_int(dividend / divisor);
         } else
         {
             // Division results in a non-integer value, perform the division as float
@@ -92,7 +125,7 @@ void Number::mod(const Number &o)
         throw std::runtime_error("You cannot perform modulus operation by zero");
     }
     // If both values are ints, perform int mod.
-    value = std::get<int>(value) % std::get<int>(o.value);
+    value = to_int(static_cast<int64_t>(std::get<int>(value)) % std::get<int>(o.value));
 }
 
 void Number::operate(const std::string &operation_name, const Number &o)

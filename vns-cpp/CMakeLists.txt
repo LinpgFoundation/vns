@@ -53,6 +53,20 @@ if (PROJECT_IS_TOP_LEVEL)
     set_tests_properties(vns_help PROPERTIES PASS_REGULAR_EXPRESSION "Usage: vns")
     add_test(NAME vns_error COMMAND vns -i does_not_exist.vns WORKING_DIRECTORY ${CLI_TESTS_DIR})
     set_tests_properties(vns_error PROPERTIES PASS_REGULAR_EXPRESSION "Error: File .*does_not_exist.vns")
+    # None of these should do nothing without telling the user
+    add_test(NAME vns_error_path COMMAND vns -i does_not_exist WORKING_DIRECTORY ${CLI_TESTS_DIR})
+    set_tests_properties(vns_error_path PROPERTIES PASS_REGULAR_EXPRESSION "Error: File .*File does not exist!")
+    add_test(NAME vns_error_extension COMMAND vns -i ${CMAKE_CURRENT_SOURCE_DIR}/../examples/dummy.txt)
+    set_tests_properties(vns_error_extension PROPERTIES PASS_REGULAR_EXPRESSION "Error: File .*Only .vns files can be compiled!")
+    add_test(NAME vns_error_option COMMAND vns --unknown)
+    set_tests_properties(vns_error_option PROPERTIES PASS_REGULAR_EXPRESSION "Error: Unknown option --unknown")
+    add_test(NAME vns_error_nothing COMMAND vns)
+    set_tests_properties(vns_error_nothing PROPERTIES PASS_REGULAR_EXPRESSION "Usage: vns")
+    # The ones above only check the message, so make sure the exit code is not 0 as well
+    add_test(NAME vns_exit_code_path COMMAND vns -i does_not_exist)
+    add_test(NAME vns_exit_code_option COMMAND vns --unknown)
+    add_test(NAME vns_exit_code_nothing COMMAND vns)
+    set_tests_properties(vns_exit_code_path vns_exit_code_option vns_exit_code_nothing PROPERTIES WILL_FAIL TRUE)
 endif ()
 
 # TODO: Add install targets if needed.

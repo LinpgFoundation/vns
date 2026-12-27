@@ -7,6 +7,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 SCRIPT = "[id]1\n[language]English\nAlice:\n- Hi"
 
@@ -56,6 +57,25 @@ def test_server() -> None:
     # same for anything that is not even a script
     for body in ("", "{", '{"data": 1}', '{"data": ""}'):
         assert send("/post/compile", body)[0] == 500, body
+
+    # namings should only affect the request that they are from, even if it failed
+    script = SCRIPT.replace("Alice:", "[show]a.png\nAlice:")
+    namings = {"alice": ["a.png"]}
+
+    def get_images(with_namings: bool) -> list[str]:
+        body = {"data": script, "namings": namings} if with_namings else {"data": script}
+        status, error, content = send("/post/compile", json.dumps(body))
+        assert status == 200, error
+        return json.loads(content)["dialogues"]["head"]["character_images"]
+
+    assert get_images(True) == ["a.png"]
+    assert get_images(False) == ["a.png&silent"]
+    assert send("/post/compile", json.dumps({"data": script + "\n[jump]nowhere", "namings": namings}))[0] == 500
+    assert get_images(False) == ["a.png&silent"]
+    # same for requests at the same time, which used to take down the entire server
+    with ThreadPoolExecutor(8) as executor:
+        for i, images in enumerate(executor.map(get_images, [i % 2 == 0 for i in range(1000)])):
+            assert images == (["a.png"] if i % 2 == 0 else ["a.png&silent"])
 
     # the server should still be working after all of them
     assert compile_script(SCRIPT)[0] == 200

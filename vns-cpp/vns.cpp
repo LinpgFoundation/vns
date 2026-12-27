@@ -5,10 +5,18 @@
 #include "compiler.hpp"
 #include "naming.hpp"
 
+constexpr auto USAGE = "Usage: vns -i <path> [options]\n\n"
+        "  -i <path>    the script to compile, or a folder with scripts\n"
+        "  -o <folder>  where to save the result, which is next to the script by default\n"
+        "  -s           print the result instead of saving it, only works with a single script\n"
+        "  -n <json>    the images that belong to each narrator, such as {\"alex\": [\"alex.png\"]}\n"
+        "  -t <folder>  run the tests with the given examples folder\n"
+        "  -h, --help   show this message\n";
+
 int main(const int argc, char *argv[])
 {
     const std::unordered_set<std::string> arguments_with_input = {"-i", "-o", "-n", "-t"};
-    const std::unordered_set<std::string> arguments_without_input = {"-h", "-s"};
+    const std::unordered_set<std::string> arguments_without_input = {"-h", "--help", "-s"};
     std::unordered_map<std::string, std::string> arguments_map;
     for (size_t i = 1; i < argc; ++i)
     {
@@ -24,19 +32,23 @@ int main(const int argc, char *argv[])
         } else if (arguments_without_input.contains(argv[i]))
         {
             arguments_map[argv[i]].clear();
+        } else
+        {
+            std::cerr << "Error: Unknown option " << argv[i] << ", use -h to show all the options\n";
+            return 1;
         }
     }
     // show how to use the program
-    if (arguments_map.contains("-h"))
+    if (arguments_map.contains("-h") || arguments_map.contains("--help"))
     {
-        std::cout << "Usage: vns -i <path> [options]\n\n"
-                "  -i <path>    the script to compile, or a folder with scripts\n"
-                "  -o <folder>  where to save the result, which is next to the script by default\n"
-                "  -s           print the result instead of saving it, only works with a single script\n"
-                "  -n <json>    the images that belong to each narrator, such as {\"alex\": [\"alex.png\"]}\n"
-                "  -t <folder>  run the tests with the given examples folder\n"
-                "  -h           show this message\n";
+        std::cout << USAGE;
         return 0;
+    }
+    // there is nothing to do
+    if (!arguments_map.contains("-i") && !arguments_map.contains("-t"))
+    {
+        std::cerr << USAGE;
+        return 1;
     }
     try
     {

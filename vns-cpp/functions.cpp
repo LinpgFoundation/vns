@@ -95,16 +95,6 @@ std::string join(const std::vector<std::string> &strings_vec, const std::string 
     return ss.str();
 }
 
-// Remove all whitespaces
-std::string remove_whitespace(const std::string &input)
-{
-    std::string result = input; // Make a copy of the input string
-    result.erase(std::ranges::remove_if(result, [](const unsigned char x) {
-        return std::isspace(x);
-    }).begin(), result.end());
-    return result;
-}
-
 // Load a json file
 nlohmann::json load_json(const std::filesystem::path &jsonPath)
 {

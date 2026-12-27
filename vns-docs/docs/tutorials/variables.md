@@ -53,6 +53,8 @@ The value can also be an expression, such as `gold = (silver + 10) * 2 - &bonus`
 
 ### Rules
 
+- The name of a variable can only have letters, numbers and underscores.
+- Whole numbers have to be between -2147483648 and 2147483647.
 - A variable has to be set before it can be changed or used in an expression.
 - Text and true or false can only be set or copied. They cannot be used in an expression.
 - Dividing by zero is an error, and `%` only works with whole numbers.

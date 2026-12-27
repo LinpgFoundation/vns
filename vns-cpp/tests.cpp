@@ -54,6 +54,21 @@ std::string Tests::GetCompileError(const std::string& script)
     return {};
 }
 
+std::string Tests::GetPlayError(const std::string& script)
+{
+    const dialogues_t dialogues = Compile(script).to_map();
+    try
+    {
+        DialoguesManager test_dialogues_manager;
+        test_dialogues_manager.update(dialogues);
+    }
+    catch (const std::runtime_error& e)
+    {
+        return e.what();
+    }
+    return {};
+}
+
 bool Tests::FailsToCompileWith(const std::string& script, const std::string& text)
 {
     return GetCompileError(script).find(text) != std::string::npos;
@@ -226,6 +241,58 @@ void Tests::TestMalformedLines()
     for (const std::string line : {"[bgi", "[not_a_tag]"})
     {
         assert(FailsToCompileWith("\n// comment\n" + dialogue + "\n\n" + line, "Line 9\n  >>|" + line + "|"));
+    }
+    // a version that is too large to be a number
+    assert(FailsToCompileWith("[vns]99999999999999999999999.0" + dialogue, "Line 3"));
+    // the result will not be valid without any dialogue
+    assert(FailsToCompileWith("", "There has to be at least one dialogue"));
+    assert(FailsToCompileWith("x = 1", "There has to be at least one dialogue"));
+}
+
+void Tests::TestMalformedVariables()
+{
+    // these should be found by the compiler, instead of giving a wrong result or an error that does not make any sense
+    const std::string dialogue = "\nAlice:\n- Hi";
+    const std::string too_deep = std::string(100000, '(') + "1" + std::string(100000, ')');
+    for (const auto& [line, reason] : std::vector<std::pair<std::string, std::string>>{
+             // a part of the expression used to be ignored
+             {"x = 5 5", "Unexpected '5'"}, {"x = 5 $ 3", "Unexpected '$ 3'"}, {"x = (1 + 2)) * 3", "Unexpected ') * 3'"},
+             {"x = y z", "Unexpected 'z'"}, {"x == 5", "Unexpected '= 5'"}, {"x = 'Alice'", "Unexpected ''Alice''"},
+             // something is missing
+             {"x = 1 +", "not complete"}, {"x += 2 *", "not complete"}, {"x = (1 + 2", "Expected ')'"},
+             {"x = 2 * * 3", "Unexpected '* 3'"}, {"x = & + 1", "Unexpected '& + 1'"}, {"x = ()", "Unexpected ')'"},
+             {"x =", "empty value"}, {"x = \"", "missing close quotation mark"},
+             // not a number, or too large to be one
+             {"x = 1.2.3", "'1.2.3' is not a number"}, {"x = 99999999999", "out of range"},
+             {"x = -2147483649", "out of range"}, {"x = 1.0e99", "out of range"}, {"x += 1 + 99999999999", "out of range"},
+             // only numbers can be calculated
+             {"x += true", "only set a boolean"}, {"x += false", "only set a boolean"}, {"x += \"a\"", "only set a string"},
+             // names that cannot be used in an expression
+             {"my gold = 5", "cannot be the name"}, {"my gold ++", "cannot be the name"}, {"5 = 3", "cannot be the name"},
+             {"x >= 5", "cannot be the name"}, {"& = 5", "cannot be the name"}, {"+= 5", "Missing variable name"},
+             {"++", "Missing variable name"},
+             // running out of stack will crash the program
+             {"x = " + too_deep, "too many levels"}, {"x = 0 + " + std::string(100000, '-') + "1", "too many levels"}
+         })
+    {
+        const std::string error = GetCompileError(line + dialogue);
+        assert(error.starts_with("Line 3\n") && error.find(reason) != std::string::npos);
+    }
+    // the compiler does not know what the variables are, so it should not guess
+    assert(GetCompileError("x = 1 / (y - z)" + dialogue).empty());
+    assert(GetCompileError("x = " + std::string(20, '(') + "1" + std::string(20, ')') + dialogue).empty());
+    // which means that these can only be found when the story is being played
+    for (const std::string line : {"x = y", "x = y + 1", "x = 1\nx += y", "y ++", "y -= 1", "x = &y"})
+    {
+        assert(GetPlayError(line + dialogue).find("y' has not been set") != std::string::npos);
+    }
+    // the result should never turn into a different number just because it is too large
+    for (const std::string line : {
+             "x = 2000000000\nx += 2000000000", "x = -2000000000 - 2000000000", "x = 100000 * 100000",
+             "x = -2147483648\nx /= -1"
+         })
+    {
+        assert(GetPlayError(line + dialogue).find("out of range") != std::string::npos);
     }
 }
 
@@ -541,6 +608,11 @@ void Tests::TestExpressions()
         {"x = 7 - 2 * 3", 1}, {"x = 8 / 2", 4},
         // anything can be negative
         {"y = 3\nx = -y", -3}, {"y = 1.5\nx = -y", -1.5f}, {"x = 3 * -2", -6}, {"x = 5 - -2", 7}, {"x = -(1 + 2) * 2", -6},
+        {"x = -5", -5}, {"x = -2147483648", -2147483647 - 1}, {"x = -2147483648\nx %= -1", 0},
+        // spaces and tabs do not matter
+        {"x=(1+2)*3", 9}, {"x =  ( 1 +\t2 )  * 3 ", 9},
+        // variables can also be in other languages (the bytes are two Chinese characters), or start with a digit
+        {"\xE9\x87\x91\xE5\xB8\x81 = 5\nx = \xE9\x87\x91\xE5\xB8\x81 + 1", 6}, {"&2nd_y = 5\nx = &2nd_y * 2", 10},
         // variables can be copied, no matter what they are
         {"y = \"Hello world\"\nx = y", std::string("Hello world")}, {"y = true\nx = y", true}, {"&y = 1.5\nx = &y", 1.5f}
     };
@@ -556,17 +628,7 @@ void Tests::TestExpressions()
              "x = 5.5\nx /= 0", "x = 5\nx /= 0.0", "x = 5\nx %= 0", "y = 0\nx = 5 / y", "x = 5 / (2 - 2)"
          })
     {
-        std::string error;
-        try
-        {
-            DialoguesManager test_dialogues_manager;
-            test_dialogues_manager.update(Compile(lines + "\nAlice:\n- Hi").to_map());
-        }
-        catch (const std::runtime_error& e)
-        {
-            error = e.what();
-        }
-        assert(error.find("by zero") != std::string::npos);
+        assert(GetPlayError(lines + "\nAlice:\n- Hi").find("by zero") != std::string::npos);
     }
 }
 
@@ -739,6 +801,8 @@ void Tests::TestAll()
     TestRemovedSyntax();
     std::cout << "- Test malformed lines\n";
     TestMalformedLines();
+    std::cout << "- Test malformed variables\n";
+    TestMalformedVariables();
     std::cout << "- Test compiler\n";
     TestCompiler();
     std::cout << "- Test branching\n";

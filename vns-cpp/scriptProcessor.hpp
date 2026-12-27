@@ -79,6 +79,8 @@ private:
 
     [[nodiscard]] std::string find_target(const std::string&, const size_t&) const;
 
+    void ensure_variable_name(const std::string&, const size_t&) const;
+
     [[noreturn]] void terminated(const std::string&) const;
 
     [[noreturn]] void terminated(const std::string&, const size_t&) const;

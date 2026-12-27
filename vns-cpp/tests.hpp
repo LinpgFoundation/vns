@@ -19,6 +19,9 @@ class Tests
     // compile the given script (without id and language) and return the error message, which is empty if there is none
     static std::string GetCompileError(const std::string &);
 
+    // same as above, but the script should be able to compile, and only fail when the story is being played
+    static std::string GetPlayError(const std::string &);
+
     // if the given script (without id and language) fails to compile with an error message that contains the given text
     static bool FailsToCompileWith(const std::string &, const std::string &);
 
@@ -41,6 +44,8 @@ class Tests
     static void TestRemovedSyntax();
 
     static void TestMalformedLines();
+
+    static void TestMalformedVariables();
 
     static void TestCompiler();
 
