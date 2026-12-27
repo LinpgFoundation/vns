@@ -41,3 +41,4 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 ### Fixed
 - Fixed comments not being highlighted when they are on the same line as a dialogue.
 - Fixed tags other than `[option]` being highlighted as an option.
+- Fixed links being highlighted as comments.

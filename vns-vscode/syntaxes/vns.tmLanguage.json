@@ -47,10 +47,10 @@
                     "name": "string.unquoted.vns"
                 }
             },
-            "match": "^\\s*-\\s+(.*?)(?=\\s*//|\\s*$)"
+            "match": "^\\s*-\\s+(.*?)(?=\\s*(?:(?<![a-zA-Z0-9]:)//|//(?=\\s|$))|\\s*$)"
         },
         "double-slash": {
-            "match": "//.*$",
+            "match": "(?:(?<![a-zA-Z0-9]:)//|//(?=\\s|$)).*$",
             "name": "comment.line.double-slash.vns"
         },
         "heading": {
