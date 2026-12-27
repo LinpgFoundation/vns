@@ -191,11 +191,11 @@ void DialoguesManager::set_current_dialogue_id(const std::string& id)
             // make sure the source variable is a number
             if (std::holds_alternative<bool>(current_value))
             {
-                throw std::runtime_error("Unable to add to " + e.target + " because it is not a bool");
+                throw std::runtime_error("Unable to add to " + e.target + " because it is a bool");
             }
             if (std::holds_alternative<std::string>(current_value))
             {
-                throw std::runtime_error("Unable to add to " + e.target + " because it is not a string");
+                throw std::runtime_error("Unable to add to " + e.target + " because it is a string");
             }
             // cast source variable as number
             Number n1 = std::holds_alternative<int>(current_value)

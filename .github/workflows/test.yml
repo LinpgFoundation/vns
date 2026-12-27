@@ -76,3 +76,19 @@ jobs:
                 - ubuntu-latest
                 - windows-latest
                 - macos-latest
+    server:
+        name: Server
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        steps:
+        -   name: Checkout code
+            uses: actions/checkout@v7
+            with:
+                submodules: recursive
+        -   name: Build
+            run: |
+                cp -r vns-cpp vns-server/extern/
+                cmake -S vns-server -B build -DCMAKE_BUILD_TYPE=Release
+                cmake --build build --target vns_server --parallel 4
+        -   name: Run tests
+            run: python3 vns-server/tests.py build/vns_server

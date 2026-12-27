@@ -23,6 +23,12 @@ jobs:
             run: |
                 linpgtb --compile vns-python
                 linpgtb --pack vns-python
+        -   name: Test the wheel
+            shell: bash
+            # -P is needed to import the installed wheel, instead of the source folder next to tests.py
+            run: |
+                pip install vns-python/dist/*.whl
+                python -P vns-python/tests.py
         -   if: success()
             name: Upload wheel artifacts
             uses: actions/upload-artifact@v4
