@@ -1,3 +1,4 @@
+#include <cctype>
 #include <vector>
 #include <stdexcept>
 #include <fstream>
@@ -21,6 +22,31 @@ std::string ScriptProcessor::get_language() const
 std::string ScriptProcessor::ensure_not_null(const std::string& text)
 {
     return iequals(text, "null") || iequals(text, "none") ? std::string() : text;
+}
+
+// remove the comment from the line, but keep the links, such as https://vns.wiki
+std::string ScriptProcessor::remove_comment(const std::string& text)
+{
+    // if there is a link around the given location, it needs to have something on both sides of "://"
+    const auto is_link = [&text](const size_t location)
+    {
+        if (location < 2 || text[location - 1] != ':' || !std::isalnum(static_cast<unsigned char>(text[location - 2])) ||
+            location + COMMENT_PREFIX.size() >= text.size() ||
+            std::isspace(static_cast<unsigned char>(text[location + COMMENT_PREFIX.size()])))
+        {
+            return false;
+        }
+        // it can also be a narrator with a comment right after it, unless it is in the value of a string variable
+        const std::string text_before = trim(text.substr(0, location));
+        return text_before.find('"') != std::string::npos || !is_narrator(text_before);
+    };
+    size_t location = text.find(COMMENT_PREFIX);
+    while (location != std::string::npos && is_link(location))
+    {
+        // continue from the end of the link
+        location = text.find(COMMENT_PREFIX, text.find_first_of(" \t", location));
+    }
+    return text.substr(0, location);
 }
 
 std::string ScriptProcessor::extract_parameter(const std::string& text)
@@ -175,12 +201,18 @@ void ScriptProcessor::continue_process()
 
     size_t current_index = 0;
 
+    // the byte order mark is not a part of the script
+    if (lines_.front().starts_with(BYTE_ORDER_MARK))
+    {
+        lines_.front().erase(0, BYTE_ORDER_MARK.size());
+    }
+
     // lines clean up, only keep the ones that still have something after removing the comment
     std::vector<std::string> cleaned_lines;
     line_numbers_.clear();
     for (size_t i = 0; i < lines_.size(); ++i)
     {
-        if (std::string line = trim(lines_[i].substr(0, lines_[i].find(COMMENT_PREFIX))); !line.empty())
+        if (std::string line = trim(remove_comment(lines_[i])); !line.empty())
         {
             cleaned_lines.push_back(std::move(line));
             line_numbers_.push_back(i + 1);
@@ -292,8 +324,11 @@ void ScriptProcessor::convert(const size_t starting_index)
         // obtain the current line as a pointer
         if (const std::string& current_line = lines_[line_index]; current_line.starts_with(NOTE_PREFIX))
         {
-            // Accumulate notes
-            current_data_.notes.push_back(current_line.substr(NOTE_PREFIX.length() + 1));
+            // Accumulate notes, and ignore the empty ones
+            if (const std::string note = trim(current_line.substr(NOTE_PREFIX.length())); !note.empty())
+            {
+                current_data_.notes.push_back(note);
+            }
         }
         else if (current_line.starts_with(TAG_STARTS))
         {

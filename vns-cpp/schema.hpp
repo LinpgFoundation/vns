@@ -44,12 +44,6 @@ const std::string VNS_SCHEMA = R"(
                             },
                             "type": "array"
                         },
-                        "comments": {
-                            "items": {
-                                "type": "string"
-                            },
-                            "type": "array"
-                        },
                         "contents": {
                             "items": {
                                 "type": "string"
@@ -121,12 +115,27 @@ const std::string VNS_SCHEMA = R"(
                             ],
                             "type": "object"
                         },
+                        "notes": {
+                            "items": {
+                                "type": "string"
+                            },
+                            "type": "array"
+                        },
                         "previous": {
                             "type": "string"
+                        },
+                        "sound_effects": {
+                            "items": {
+                                "type": "string"
+                            },
+                            "type": "array"
                         }
                     },
                     "type": "object"
                 },
+                "required": [
+                    "head"
+                ],
                 "type": "object"
             },
             "id": {

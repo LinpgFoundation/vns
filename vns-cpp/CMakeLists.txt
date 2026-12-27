@@ -43,6 +43,16 @@ set_property(TARGET vns_lib PROPERTY CXX_STANDARD 20)
 if (PROJECT_IS_TOP_LEVEL)
     enable_testing()
     add_test(NAME vns COMMAND vns -t ${CMAKE_CURRENT_SOURCE_DIR}/../examples)
+    # Test the command line itself, and use a copy of the example, so the result will not be saved to the examples folder
+    configure_file(../examples/chapter_example.vns cli_tests/chapter_example.vns COPYONLY)
+    set(CLI_TESTS_DIR ${CMAKE_CURRENT_BINARY_DIR}/cli_tests)
+    add_test(NAME vns_compile COMMAND vns -i chapter_example.vns WORKING_DIRECTORY ${CLI_TESTS_DIR})
+    add_test(NAME vns_print COMMAND vns -i chapter_example.vns -s WORKING_DIRECTORY ${CLI_TESTS_DIR})
+    set_tests_properties(vns_print PROPERTIES PASS_REGULAR_EXPRESSION "\"id\":\"chapter1_dialogs_English\"")
+    add_test(NAME vns_help COMMAND vns -h)
+    set_tests_properties(vns_help PROPERTIES PASS_REGULAR_EXPRESSION "Usage: vns")
+    add_test(NAME vns_error COMMAND vns -i does_not_exist.vns WORKING_DIRECTORY ${CLI_TESTS_DIR})
+    set_tests_properties(vns_error PROPERTIES PASS_REGULAR_EXPRESSION "Error: File .*does_not_exist.vns")
 endif ()
 
 # TODO: Add install targets if needed.

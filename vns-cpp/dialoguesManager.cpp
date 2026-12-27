@@ -168,6 +168,11 @@ void DialoguesManager::set_current_dialogue_id(const std::string& id)
                 {
                     set_variable(e.target, value_str.substr(1, value_str.size() - 2));
                 }
+                // copy from another variable, which does not have to be a number
+                else if (contains_variable(value_str))
+                {
+                    set_variable(e.target, get_variable(value_str));
+                }
                 else
                 {
                     // get the result

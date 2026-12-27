@@ -24,7 +24,7 @@ std::string to_lower(const std::string &);
 // split by given character
 std::vector<std::string> split(const std::string &, char);
 
-// split by space
+// split by whitespaces, and ignore the extra ones
 std::vector<std::string> split(const std::string &);
 
 // join strings with delimiter

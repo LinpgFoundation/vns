@@ -148,8 +148,8 @@ void Compiler::add_tasks(
 // save the JSON data
 void Compiler::save(const nlohmann::json& json_data, const std::filesystem::path& dir_path)
 {
-    // check the output dir if it does not exist
-    if (!exists(dir_path))
+    // check the output dir if it does not exist, and an empty path is the current folder
+    if (!dir_path.empty() && !exists(dir_path))
         create_directories(dir_path);
     // get the id of the dialogue
     const std::string id = json_data.at("id");

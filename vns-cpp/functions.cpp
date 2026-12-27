@@ -65,10 +65,19 @@ std::vector<std::string> split(const std::string &str, const char c)
     return result;
 }
 
-// split by space
+// split by whitespaces, and ignore the extra ones
 std::vector<std::string> split(const std::string &str)
 {
-    return split(str, ' ');
+    std::string s;
+    std::stringstream ss(str);
+    std::vector<std::string> result;
+
+    while (ss >> s)
+    {
+        result.push_back(s);
+    }
+
+    return result;
 }
 
 // join strings with delimiter

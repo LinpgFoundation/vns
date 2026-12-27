@@ -19,6 +19,8 @@ public:
     static const std::string inline TAG_ENDS = "]";
     static const std::string inline COMMENT_PREFIX = "//";
     static const std::string inline NOTE_PREFIX = "#";
+    // some editors will put this at the beginning of a file to mark it as UTF-8
+    static const std::string inline BYTE_ORDER_MARK = "\xEF\xBB\xBF";
 
     ScriptProcessor() : current_data_("head"), blocked_(false)
     {
@@ -64,6 +66,8 @@ private:
     void continue_process();
 
     static std::string ensure_not_null(const std::string&);
+
+    static std::string remove_comment(const std::string&);
 
     static std::string extract_parameter(const std::string&);
 

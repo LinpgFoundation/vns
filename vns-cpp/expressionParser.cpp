@@ -75,6 +75,14 @@ Number ExpressionParser::parseFactor()
         ++index; // Consume ')'
         return result;
     }
+    // a minus sign in front of a factor makes it negative
+    if (buffer[index] == '-')
+    {
+        ++index; // Consume '-'
+        Number result(0);
+        result.subtract(parseFactor());
+        return result;
+    }
     return parseNumber();
 }
 

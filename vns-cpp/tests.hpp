@@ -60,6 +60,12 @@ class Tests
 
     static void TestLinesEndingWithColon();
 
+    static void TestCommentsAndNotes();
+
+    static void TestExtraSpaces();
+
+    static void TestOutdatedFile();
+
 public:
     static void SetTestFolderPath(const std::filesystem::path &);
 

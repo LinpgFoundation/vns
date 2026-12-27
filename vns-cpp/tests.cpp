@@ -180,6 +180,11 @@ void Tests::TestScriptProcessor()
     test_processor.process(vns_raw);
     assert(test_processor.get_id() == "chapter1_dialogs_English");
     assert(test_processor.get_language() == "English");
+    // the result should be the same if there is a byte order mark
+    ScriptProcessor test_processor_with_mark;
+    test_processor_with_mark.process(ScriptProcessor::BYTE_ORDER_MARK + vns_raw);
+    assert(test_processor_with_mark.get_id() == "chapter1_dialogs_English");
+    assert(test_processor_with_mark.get_output().to_json() == test_processor.get_output().to_json());
 }
 
 void Tests::TestRemovedSyntax()
@@ -533,7 +538,11 @@ void Tests::TestExpressions()
         // same for changing a variable that already exists
         {"x = 1.5\nx += 2", 3.5f}, {"x = 1.5\nx -= 2", -0.5f}, {"x = 1.5\nx *= 2", 3.0f}, {"x = 1.5\nx /= 2", 0.75f},
         // ints should stay as ints
-        {"x = 7 - 2 * 3", 1}, {"x = 8 / 2", 4}
+        {"x = 7 - 2 * 3", 1}, {"x = 8 / 2", 4},
+        // anything can be negative
+        {"y = 3\nx = -y", -3}, {"y = 1.5\nx = -y", -1.5f}, {"x = 3 * -2", -6}, {"x = 5 - -2", 7}, {"x = -(1 + 2) * 2", -6},
+        // variables can be copied, no matter what they are
+        {"y = \"Hello world\"\nx = y", std::string("Hello world")}, {"y = true\nx = y", true}, {"&y = 1.5\nx = &y", 1.5f}
     };
     for (const auto& [lines, expected_result] : expected_results)
     {
@@ -645,6 +654,70 @@ void Tests::TestLinesEndingWithColon()
     assert(FailsToCompileWith("Alice:\n- Hi\n# note\n- Here is the list:", "Invalid code or content!"));
 }
 
+void Tests::TestCommentsAndNotes()
+{
+    // comments should be removed, but links should be kept
+    const std::vector<std::pair<std::string, std::string>> expected_contents = {
+        {"See https://vns.wiki now", "See https://vns.wiki now"},
+        {"See https://vns.wiki//docs // comment", "See https://vns.wiki//docs"},
+        {"https://vns.wiki", "https://vns.wiki"},
+        {"Hi // see https://vns.wiki", "Hi"}, {"Hi//comment", "Hi"}, {"Here:// comment", "Here:"}
+    };
+    for (const auto& [content, expected_content] : expected_contents)
+    {
+        assert(Compile("Alice:\n- " + content).get_dialogue("head").contents == std::vector{expected_content});
+    }
+    assert(Compile("[bgm]https://vns.wiki/a.ogg // comment\nAlice:\n- Hi").get_dialogue("head").background_music ==
+        "https://vns.wiki/a.ogg");
+    assert(Compile("// https://vns.wiki\nThe dev://comment\n- Hi").get_dialogue("head").narrator == "The dev");
+    // which includes links in a variable
+    DialoguesManager test_dialogues_manager;
+    test_dialogues_manager.update(Compile("x = \"https://vns.wiki\" // comment\nAlice:\n- Hi").to_map());
+    assert(test_dialogues_manager.get_variable<std::string>("x") == "https://vns.wiki");
+    // notes do not need a space after #, and the ones without anything should be ignored
+    assert(Compile("#\n#first\n# second\n#\nAlice:\n- Hi").get_dialogue("head").notes ==
+        (std::vector<std::string>{"first", "second"}));
+}
+
+void Tests::TestExtraSpaces()
+{
+    const std::vector<std::string> names = {"a", "b"};
+    DialoguesManager output = Compile("[sfx]  a   b\n[show]c  a \t b\n[hide]c  d\nAlice:\n- Hi");
+    assert(output.get_dialogue("head").sound_effects == names);
+    assert(output.get_dialogue("head").character_images == (std::vector<std::string>{"a&silent", "b&silent"}));
+    output = Compile("[show]c\n[display]a  b\nAlice:\n- Hi");
+    assert(output.get_dialogue("head").character_images == (std::vector<std::string>{"a&silent", "b&silent"}));
+}
+
+void Tests::TestOutdatedFile()
+{
+    // dialogues were inside of sections before 3.0
+    nlohmann::json data = {
+        {"compiler", {{"version", 2}, {"reversion", 4}, {"patch", 0}, {"compiledAt", 0}}},
+        {"dialogues", {{"section", {{"head", {{"narrator", "Alice"}}}}}}}, {"id", "1"}, {"language", "English"}
+    };
+    assert(!Validator::validate(data));
+    std::string error;
+    try
+    {
+        Validator::ensure(data);
+    }
+    catch (const std::runtime_error& e)
+    {
+        error = e.what();
+    }
+    assert(error.find("(it was compiled by VNS 2, please compile the script again with VNS ") != std::string::npos);
+    // it should be fine without the section
+    data["dialogues"] = data["dialogues"]["section"];
+    assert(Validator::validate(data));
+    // but the types still need to be correct
+    data["dialogues"]["head"]["notes"] = 1;
+    assert(!Validator::validate(data));
+    data["dialogues"]["head"].erase("notes");
+    data["dialogues"]["head"]["sound_effects"] = 1;
+    assert(!Validator::validate(data));
+}
+
 void Tests::TestAll()
 {
     std::cout << "- Test basic functions\n";
@@ -678,6 +751,12 @@ void Tests::TestAll()
     TestLabels();
     std::cout << "- Test lines ending with colon\n";
     TestLinesEndingWithColon();
+    std::cout << "- Test comments and notes\n";
+    TestCommentsAndNotes();
+    std::cout << "- Test extra spaces\n";
+    TestExtraSpaces();
+    std::cout << "- Test outdated file\n";
+    TestOutdatedFile();
     std::cout << "- Test expressions\n";
     TestExpressions();
     std::cout << "- Test Dialogues Manager\n";
