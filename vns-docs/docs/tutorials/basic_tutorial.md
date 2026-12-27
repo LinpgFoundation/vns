@@ -48,7 +48,7 @@ Let's put these tags into action with a simple example.
 [show]character.png
 
 Alex:
-- Hellow world!
+- Hello, world!
 ```
 
 #### Explanation
@@ -73,10 +73,10 @@ When compiled, the script should produce a JSON representation like this:
             "background_image": "bg1.png",
             "background_music": "music1.ogg",
             "character_images": [
-                "character.png"
+                "character.png&silent"
             ],
             "contents": [
-                "Hellow world!"
+                "Hello, world!"
             ],
             "narrator": "Alex"
         }
@@ -86,6 +86,12 @@ When compiled, the script should produce a JSON representation like this:
 }
 ```
 This JSON structure represents how the script is interpreted, showing the background, music, characters, and dialogue content.
+
+The `&silent` after `character.png` means that this character is not the one who is speaking. The compiler does not know that `character.png` is Alex, so it will treat the character as someone else. If you are using the Python binding, you can tell the compiler who the image belongs to before compiling the script, and `&silent` will be gone:
+
+```python
+Naming.update_database({"alex": ["character.png"]})
+```
 
 
 

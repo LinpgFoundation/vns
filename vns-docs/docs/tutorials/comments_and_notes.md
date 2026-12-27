@@ -8,6 +8,13 @@
 
 Comments are lines of text in a script that are ignored during execution. They provide helpful annotations, making the code more understandable to developers, collaborators, and future maintainers. Typical uses of comments include explaining code logic, outlining TODOs, and offering relevant insights into the script’s functionality or design.
 
+A comment can also be placed at the end of a line, and links will not be treated as comments:
+
+```vns
+Alice:
+- You can find it on https://vns.wiki // this is a comment
+```
+
 # Notes:
 
 ```

@@ -6,6 +6,7 @@ nav:
   - '[language]/[lang]': tutorials/tags/language.md
   - '[bgi]': tutorials/tags/bgi.md
   - '[bgm]': tutorials/tags/bgm.md
+  - '[sfx]': tutorials/tags/sfx.md
   - '[show]': tutorials/tags/show.md
   - '[display]/[disp]': tutorials/tags/display.md
   - '[hide]': tutorials/tags/hide.md
@@ -16,6 +17,7 @@ nav:
   - '[jump_/jmp_]': tutorials/tags/jump_.md
   - '[end]': tutorials/tags/end.md
   - '[block]': tutorials/tags/block.md
+  - '[vns]': tutorials/tags/vns.md
 - Comments and Notes: tutorials/comments_and_notes.md
 - Dialogues: tutorials/dialogues.md
 - Visual Novel Script Enhancement Proposals:
