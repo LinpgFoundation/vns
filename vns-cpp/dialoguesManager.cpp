@@ -5,14 +5,27 @@
 #include "expressionParser.hpp"
 #include "validator.hpp"
 
+// A copy has its own dialogues, so changing them will not affect the original
+DialoguesManager::DialoguesManager(const DialoguesManager &other) : local_variables_(other.local_variables_),
+                                                                    persistent_variables_(other.persistent_variables_),
+                                                                    current_dialog_id_(other.current_dialog_id_) {
+    for (const auto &[dialogue_id, the_dialogue]: other.dialog_data_) {
+        dialog_data_.emplace(dialogue_id, std::make_shared<Dialogue>(*the_dialogue));
+    }
+}
+
+DialoguesManager &DialoguesManager::operator=(const DialoguesManager &other) {
+    return *this = DialoguesManager(other);
+}
+
 // Getter for previous dialogue of current dialogue
 Dialogue *DialoguesManager::get_previous() {
-    return get_current()->previous.empty() ? nullptr : &dialog_data_.at(get_current()->previous);
+    return get_current()->previous.empty() ? nullptr : dialog_data_.at(get_current()->previous).get();
 }
 
 // Getter for current dialogue
 Dialogue *DialoguesManager::get_current() {
-    return &dialog_data_.at(current_dialog_id_);
+    return dialog_data_.at(current_dialog_id_).get();
 }
 
 // load dialogue data from vns file
@@ -95,7 +108,7 @@ void DialoguesManager::set_variable(const std::string &name, const event_data_t 
 dialogues_t DialoguesManager::to_map() const {
     dialogues_t data_map;
     for (const auto &[dialogue_id, the_dialogue]: dialog_data_) {
-        data_map[dialogue_id] = the_dialogue.to_map();
+        data_map[dialogue_id] = the_dialogue->to_map();
     }
     return data_map;
 }
@@ -104,7 +117,7 @@ dialogues_t DialoguesManager::to_map() const {
 nlohmann::json DialoguesManager::to_json() const {
     nlohmann::json data_map;
     for (const auto &[dialogue_id, the_dialogue]: dialog_data_) {
-        data_map[dialogue_id] = the_dialogue.to_json();
+        data_map[dialogue_id] = the_dialogue->to_json();
     }
     return data_map;
 }
@@ -189,7 +202,7 @@ void DialoguesManager::set_current_dialogue_id(const std::string &id) {
 }
 
 // Get all dialogues
-std::unordered_map<std::string, Dialogue> &DialoguesManager::get_dialogues() {
+std::unordered_map<std::string, std::shared_ptr<Dialogue> > &DialoguesManager::get_dialogues() {
     return dialog_data_;
 }
 
@@ -220,7 +233,7 @@ void DialoguesManager::set_dialogues(const nlohmann::json &data) {
 // Get dialogue data
 Dialogue &DialoguesManager::get_dialogue(const std::string &id) {
     ensure_dialogue_existence(id);
-    return dialog_data_.at(id);
+    return *dialog_data_.at(id);
 }
 
 // Set current dialogue data
@@ -230,12 +243,12 @@ void DialoguesManager::set_current_dialogue(const dialogue_t &data) {
 
 // Set dialogue data
 void DialoguesManager::set_dialogue(const std::string &id, const dialogue_t &data) {
-    dialog_data_[id] = Dialogue(id, data);
+    add_or_update(id, data);
 }
 
 // Set dialogue data
 void DialoguesManager::set_dialogue(const std::string &id, const nlohmann::json &data) {
-    dialog_data_[id] = Dialogue(id, data);
+    add_or_update(id, data);
 }
 
 // Does dialogue with given id exist?
@@ -269,6 +282,9 @@ void DialoguesManager::remove_dialogue(const std::string id) {
         if (theOneToRemove.next.has_multi_targets()) {
             throw std::runtime_error("Cannot remove head when head.next has multiple targets.");
         }
+        if (theOneToRemove.next.get_target() == id) {
+            throw std::runtime_error("Cannot remove head when head.next is itself.");
+        }
         dialogue_t theNextDialogueData = get_dialogue(theOneToRemove.next.get_target()).to_map();
         // head will not have prev
         theNextDialogueData.erase("previous");
@@ -297,24 +313,24 @@ void DialoguesManager::remove_dialogue(const std::string id) {
     // if dialogue has only one next, then try to search all the dialogues and replace the next with theOneToRemove.next
     if (theOneToRemove.next.has_single_target()) {
         const std::string currNextTarget = theOneToRemove.next.get_target();
-        for (auto &val: dialog_data_ | std::views::values) {
+        for (const auto &val: dialog_data_ | std::views::values) {
             // if dialogue does not have a target, then do nothing
-            if (!val.next.contains_target(id)) {
+            if (!val->next.contains_target(id)) {
                 continue;
             }
             // if next has only one target, then simple replace it
-            if (val.next.has_single_target()) {
-                val.next = DialogueNext(val.next.get_type(), currNextTarget);
+            if (val->next.has_single_target()) {
+                val->next = DialogueNext(val->next.get_type(), currNextTarget);
                 continue;
             }
             // if next has a target as (more than) one of the targets, then need to find all and replace it/them
-            auto theDialogTargets = val.next.get_targets();
+            auto theDialogTargets = val->next.get_targets();
             std::ranges::for_each(theDialogTargets, [&id, currNextTarget](auto &p) {
                 if (p.at("id") == id) {
                     p["id"] = currNextTarget;
                 }
             });
-            val.next = DialogueNext(val.next.get_type(), theDialogTargets);
+            val->next = DialogueNext(val->next.get_type(), theDialogTargets);
         }
         // if next is not empty, then also need to update next.prev
         if (!currNextTarget.empty()) {

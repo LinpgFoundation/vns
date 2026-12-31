@@ -171,6 +171,27 @@ def test_loading_another_script() -> None:
     assert manager.get_variable("gold") == 70
 
 
+def test_keeping_dialogues() -> None:
+    # dialogues can still be used after the manager no longer has them, such as for showing what has been said
+    manager = load_story()
+    history = [manager.get_current(), manager.get_dialogue("park"), manager.get_dialogues()["home"]]
+    manager.remove_dialogue("park")
+    history.append(load_story().get_current())
+    # more than once, so if any of them is not actually kept, then its memory will be used by something else
+    for _ in range(10):
+        manager.load(EXAMPLE1_PATH)
+    question = ["Where should we go?"]
+    assert [dialogue.contents for dialogue in history] == [question, ["What a nice day!"], ["I am tired."], question]
+    # the ones that are still in the manager should be up to date
+    manager = load_story()
+    dialogue = manager.get_current()
+    event = dialogue.events[0]
+    manager.set_current_dialogue({"contents": ["Where are we?"]})
+    assert dialogue.contents == ["Where are we?"]
+    assert dialogue.events == []
+    assert event.target == "gold"
+
+
 def test_editing() -> None:
     manager = load_story()
     manager.set_dialogue("extra", {"narrator": "Bob", "contents": ["Wait!"]})

@@ -52,6 +52,8 @@ class Tests {
 
     static void TestLoadingAnotherScript();
 
+    static void TestSharingDialogues();
+
     static void TestExpressions();
 
     static void TestBranching();

@@ -467,6 +467,16 @@ void Tests::TestDialoguesManager() {
     test_dialogues_manager.next();
     assert(test_dialogues_manager.get_current()->next.has_multi_targets());
     assert(!test_dialogues_manager.get_current()->next.contains_target("jumping_point1"));
+    // head cannot be removed if it goes back to itself, because there is nothing to replace it
+    test_dialogues_manager = Compile("[label]start\nAlice:\n- Hi\n[jump]start");
+    bool has_failed = false;
+    try {
+        test_dialogues_manager.remove_dialogue("head");
+    } catch (const std::runtime_error &) {
+        has_failed = true;
+    }
+    assert(has_failed);
+    assert(test_dialogues_manager.get_current()->narrator == "Alice");
 }
 
 void Tests::TestLoadingAnotherScript() {
@@ -500,6 +510,27 @@ void Tests::TestLoadingAnotherScript() {
     assert(has_failed);
     assert(test_dialogues_manager.get_current_dialogue_id() == "~01");
     assert(test_dialogues_manager.to_json() == expected_dialogues_manager.to_json());
+}
+
+void Tests::TestSharingDialogues() {
+    // every manager should have its own dialogues, so changing one of them should not affect the others
+    DialoguesManager original = Compile("Alice:\n- Hi\nBob:\n- Bye");
+    DialoguesManager copied(original);
+    DialoguesManager assigned;
+    assigned = original;
+    for (DialoguesManager *manager: {&copied, &assigned}) {
+        assert(manager->to_json() == original.to_json());
+        manager->get_dialogue("head").narrator = "Carol";
+        assert(original.get_dialogue("head").narrator == "Alice");
+    }
+    // a dialogue can be kept after the manager no longer has it
+    const std::shared_ptr<Dialogue> dialogue = original.get_dialogue("head").shared_from_this();
+    // and it should be up to date until then
+    original.set_dialogue("head", dialogue_t({{"narrator", std::string("Dave")}}));
+    assert(dialogue->narrator == "Dave");
+    original.load(EXAMPLE_VNS_TEST_FILE);
+    assert(dialogue->narrator == "Dave");
+    assert(original.get_current() != dialogue.get());
 }
 
 void Tests::TestBranching() {
@@ -780,5 +811,7 @@ void Tests::TestAll() {
     TestDialoguesManager();
     std::cout << "- Test loading another script\n";
     TestLoadingAnotherScript();
+    std::cout << "- Test sharing dialogues\n";
+    TestSharingDialogues();
     std::cout << "> Done\n";
 }

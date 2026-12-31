@@ -1,6 +1,7 @@
 #ifndef CONTENT_HPP
 #define CONTENT_HPP
 
+#include <memory>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -12,7 +13,8 @@ using dialogue_t = std::unordered_map<std::string, std::variant<
 
 using dialogues_t = std::unordered_map<std::string, dialogue_t>;
 
-class Dialogue {
+// The manager shares the ownership of its dialogues with anything else that needs to keep them, such as Python
+class Dialogue : public std::enable_shared_from_this<Dialogue> {
     template<typename T>
     static T cast(const dialogue_t &data, const std::string &k) {
         return data.contains(k) ? std::get<T>(data.at(k)) : T();

@@ -75,7 +75,8 @@ PYBIND11_MODULE(vns_python_wrapper, m) {
             .def_readonly("type", &Event::type)
             .def_readonly("target", &Event::target);
 
-    py::class_<Dialogue>(m, "Dialogue", "Class representing dialogue content")
+    // Python shares the dialogues with the manager, so they can still be used after the manager no longer has them
+    py::class_<Dialogue, std::shared_ptr<Dialogue> >(m, "Dialogue", "Class representing dialogue content")
             .def(py::init<const std::string &, const dialogue_t &>())
             .def_readwrite("previous", &Dialogue::previous)
             .def_readwrite("next", &Dialogue::next)
@@ -86,7 +87,8 @@ PYBIND11_MODULE(vns_python_wrapper, m) {
             .def_readwrite("contents", &Dialogue::contents)
             .def_readwrite("narrator", &Dialogue::narrator)
             .def_readwrite("notes", &Dialogue::notes)
-            .def_readonly("events", &Dialogue::events)
+            // events are read-only, so return copies, otherwise they will be gone once the dialogue is updated
+            .def_property_readonly("events", [](const Dialogue &self) { return self.events; })
             .def_readwrite("id", &Dialogue::id)
             .def("has_next", &Dialogue::has_next, "Check if the dialogue has next")
             .def("set_next",

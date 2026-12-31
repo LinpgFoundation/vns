@@ -1,12 +1,26 @@
 #ifndef CONTENT_MANAGER_HPP
 #define CONTENT_MANAGER_HPP
 
+#include <memory>
 #include <utility>
 #include "dialogue.hpp"
 #include "number.hpp"
 
 class DialoguesManager {
 public:
+    DialoguesManager() = default;
+
+    // A copy has its own dialogues, so changing them will not affect the original
+    DialoguesManager(const DialoguesManager &);
+
+    DialoguesManager &operator=(const DialoguesManager &);
+
+    DialoguesManager(DialoguesManager &&) = default;
+
+    DialoguesManager &operator=(DialoguesManager &&) = default;
+
+    ~DialoguesManager() = default;
+
     // Getter for previous dialogue of current dialogue
     Dialogue *get_previous();
 
@@ -62,7 +76,7 @@ public:
     void set_current_dialogue_id(const std::string &);
 
     // Get all dialogues
-    [[nodiscard]] std::unordered_map<std::string, Dialogue> &get_dialogues();
+    [[nodiscard]] std::unordered_map<std::string, std::shared_ptr<Dialogue> > &get_dialogues();
 
     // Set all dialogues
     void set_dialogues(const dialogues_t &);
@@ -92,10 +106,22 @@ public:
     void remove_dialogue(std::string);
 
 private:
-    std::unordered_map<std::string, Dialogue> dialog_data_;
+    std::unordered_map<std::string, std::shared_ptr<Dialogue> > dialog_data_;
     std::unordered_map<std::string, event_data_t> local_variables_;
     std::unordered_map<std::string, event_data_t> persistent_variables_;
     std::string current_dialog_id_ = "head";
+
+    // Update the dialogue if there is already one with the same id, so anything that keeps it will be up to date
+    template<typename T>
+    void add_or_update(const std::string &id, const T &data) {
+        // do this first, so if the data is not valid, the current data will not be affected
+        Dialogue dialogue(id, data);
+        if (const auto existing = dialog_data_.find(id); existing != dialog_data_.end()) {
+            *existing->second = std::move(dialogue);
+        } else {
+            dialog_data_.emplace(id, std::make_shared<Dialogue>(std::move(dialogue)));
+        }
+    }
 
     // Replace all dialogues and local variables, then start from head
     template<typename T>
