@@ -1,3 +1,8 @@
+---
+title: "VEP 0: Purpose and Guidelines"
+description: "What a VNS Enhancement Proposal (VEP) is, and how to write and submit one to suggest changes to the Visual Novel Script language."
+---
+
 # VEP 0 - VEP Purpose and Guidelines
 ![Static Badge](https://img.shields.io/badge/vns-2.0-blue?style=for-the-badge) ![Static Badge](https://img.shields.io/badge/Status-Final-green?style=for-the-badge "Accepted and implementation complete, or no longer active")
 

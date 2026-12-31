@@ -15,14 +15,15 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Programming Language :: Python :: Implementation :: CPython"
 ]
-dependencies = ["mypy"]
 description = "VNS (Visual Novel Script), a universal scripting language for creating scripts for visual novel games."
 name = "pyvns"
-readme = "README.md"
+# this is where linpgtoolbox copies it to, and the page on PyPI will be empty if it cannot be found
+readme = "src/pyvns/README.md"
 requires-python = ">=3.11"
-version = "2.4.0"
+version = "3.0.0"
 
 [project.entry-points.pyinstaller40]
 hook-dirs = "pyvns.__pyinstaller:get_hook_dirs"
@@ -57,7 +58,7 @@ include_pyinstaller = true
 disallow_any_generics = true
 disallow_untyped_calls = true
 disallow_untyped_defs = true
-python_version = "3.14"
+python_version = "3.15"
 warn_redundant_casts = true
 warn_return_any = true
 warn_unreachable = true

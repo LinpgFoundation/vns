@@ -24,14 +24,11 @@ std::string to_lower(const std::string &);
 // split by given character
 std::vector<std::string> split(const std::string &, char);
 
-// split by space
+// split by whitespaces, and ignore the extra ones
 std::vector<std::string> split(const std::string &);
 
 // join strings with delimiter
 std::string join(const std::vector<std::string> &, const std::string &);
-
-// Remove all whitespaces
-std::string remove_whitespace(const std::string &);
 
 // Load a json file
 nlohmann::json load_json(const std::filesystem::path &);

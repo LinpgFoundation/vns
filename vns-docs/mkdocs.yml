@@ -1,12 +1,13 @@
 nav:
 - Home: README.md
+- Getting Started: tutorials/getting_started.md
 - Basic Tutorial: tutorials/basic_tutorial.md
 - Tags:
   - '[id]': tutorials/tags/id.md
   - '[language]/[lang]': tutorials/tags/language.md
-  - '[section]': tutorials/tags/section.md
   - '[bgi]': tutorials/tags/bgi.md
   - '[bgm]': tutorials/tags/bgm.md
+  - '[sfx]': tutorials/tags/sfx.md
   - '[show]': tutorials/tags/show.md
   - '[display]/[disp]': tutorials/tags/display.md
   - '[hide]': tutorials/tags/hide.md
@@ -17,15 +18,23 @@ nav:
   - '[jump_/jmp_]': tutorials/tags/jump_.md
   - '[end]': tutorials/tags/end.md
   - '[block]': tutorials/tags/block.md
+  - '[vns]': tutorials/tags/vns.md
 - Comments and Notes: tutorials/comments_and_notes.md
 - Dialogues: tutorials/dialogues.md
+- Variables: tutorials/variables.md
 - Visual Novel Script Enhancement Proposals:
   - 'VEP 0 - VEP Purpose and Guidelines' : 'vep/0-VEP Purpose and Guidelines.md'
   - 'VEP 1 - Variables' : vep/1-Variables.md
   - 'VEP 2 - Language Standard and Compiler Version Management' : 'vep/2-Language Standard and Compiler Version Management.md'
   - 'VEP 3 - Introducing [jump] Tag' : 'vep/3-Introducing [jump] Tag.md'
   - 'VEP 4 - Introducing [sfx] Tag' : 'vep/4-Introducing [sfx] Tag.md'
-site_name: VNS (Visual Novel Script), a universal scripting language for creating
-  in-game dialogues
+  - 'VEP 5 - Removing [section] Tag' : 'vep/5-Removing [section] Tag.md'
+  - 'VEP 6 - Removing Global Variables' : 'vep/6-Removing Global Variables.md'
+site_name: VNS (Visual Novel Script)
+# needed by the sitemap and the canonical links, both of them will be empty without it
+site_url: https://vns.wiki/
+site_description: VNS (Visual Novel Script) is a free, open source scripting language for writing visual novel
+  dialogues, choices and branching stories that work with any game engine.
 theme:
   name: dracula
+  custom_dir: overrides

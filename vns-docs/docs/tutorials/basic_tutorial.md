@@ -1,3 +1,8 @@
+---
+title: "Basic Tutorial: Your First Script"
+description: "Learn the basics of writing a visual novel script with VNS: tags, background images, music, characters and dialogues, with an example and its JSON output."
+---
+
 # Basic Tutorials:
 
 ## The Basics of VNS
@@ -21,10 +26,6 @@ Here are some of the most commonly used tags in VNS:
 
   Specifies the language of the script.
 
-- **Section:** `[section]string`
-
-  Denotes a new section in the script.
-
 - **Background Image:** `[bgi]string`
 
   Sets the background image for the current and subsequent dialogues.
@@ -46,21 +47,19 @@ Let's put these tags into action with a simple example.
 ```vns
 [id]1
 [language]English
-[section]dialog_example
 
 [bgm]music1.ogg
 [bgi]bg1.png
 [show]character.png
 
 Alex:
-- Hellow world!
+- Hello, world!
 ```
 
 #### Explanation
 
 - `[id]1`: Sets the script ID to "1".
 - `[language]English`: Specifies that the script is in English.
-- `[section]dialog_example`: Begins a new section called "dialog_example".
 - `[bgm]music1.ogg`: Plays "music1.ogg" as background music.
 - `[bgi]bg1.png`: Displays "bg1.png" as the background image.
 - `[show]character.png`: Shows "character.png" on the screen.
@@ -75,18 +74,16 @@ When compiled, the script should produce a JSON representation like this:
 {
     "compiler": {...},
     "dialogues": {
-        "dialog_example": {
-            "head": {
-                "background_image": "bg1.png",
-                "background_music": "music1.ogg",
-                "character_images": [
-                    "character.png"
-                ],
-                "contents": [
-                    "Hellow world!"
-                ],
-                "narrator": "Alex"
-            }
+        "head": {
+            "background_image": "bg1.png",
+            "background_music": "music1.ogg",
+            "character_images": [
+                "character.png&silent"
+            ],
+            "contents": [
+                "Hello, world!"
+            ],
+            "narrator": "Alex"
         }
     },
     "id": "1",
@@ -94,6 +91,14 @@ When compiled, the script should produce a JSON representation like this:
 }
 ```
 This JSON structure represents how the script is interpreted, showing the background, music, characters, and dialogue content.
+
+The `&silent` after `character.png` means that this character is not the one who is speaking. The compiler does not know that `character.png` is Alex, so it will treat the character as someone else. If you are using the Python binding, you can tell the compiler who the image belongs to before compiling the script, and `&silent` will be gone:
+
+```python
+from pyvns import Naming
+
+Naming.update_database({"alex": ["character.png"]})
+```
 
 
 

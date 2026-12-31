@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{#- the title in the front matter is for search engines, and the one in the nav (such as [bgi]) is for the sidebar #}
+{%- set page_title = (page.meta.title or page.title) if page else none %}
+{%- set full_title = page_title if page and page.is_homepage else (page_title ~ " - " ~ config.site_name if page_title else config.site_name) %}
+{%- set description = page.meta.description if page and page.meta.description else config.site_description %}
+
+{%- block htmltitle %}
+        <title>{{ full_title|e }}</title>
+{%- endblock %}
+
+{%- block site_meta %}
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {%- if page %}
+        <meta name="description" content="{{ description|e }}">
+        <link rel="canonical" href="{{ page.canonical_url|e }}">
+        <meta property="og:type" content="{{ 'website' if page.is_homepage else 'article' }}">
+        <meta property="og:site_name" content="{{ config.site_name|e }}">
+        <meta property="og:title" content="{{ (page_title or config.site_name)|e }}">
+        <meta property="og:description" content="{{ description|e }}">
+        <meta property="og:url" content="{{ page.canonical_url|e }}">
+        <meta name="twitter:card" content="summary">
+        {%- if page.is_homepage %}
+        {#- Google uses this as the name of the site in the search results #}
+        <script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "WebSite", "name": "Visual Novel Script", "alternateName": ["VNS", config.site_name], "url": config.site_url}|tojson }}</script>
+        {%- endif %}
+    {%- else %}
+        {#- the page for searching within the site is not useful in the search results #}
+        <meta name="robots" content="noindex">
+    {%- endif %}
+{%- endblock %}

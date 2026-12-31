@@ -1,3 +1,8 @@
+---
+title: "VNS (Visual Novel Script) - Scripting Language for Visual Novels"
+description: "VNS (Visual Novel Script) is a free scripting language for visual novels. Write dialogues, choices and music like a story, and use them in any game engine."
+---
+
 # Visual Novel Script
 
 Visual Novel Script, short for VNS, is a universal scripting language created with the goal of creating a language that allows visual novel developers to write once and compile everywhere, across different platforms, game libraries, and programming languages.
@@ -14,14 +19,13 @@ Unlike Ren'py, writing visual novel script is more like writing a story instead 
 
 The development of the VNS can be traced all the way back to the initial stages of Linpg's development. During this period, the team faced the challenge of finding an efficient method to store the dialogue. Each conversation required the storage of multiple variables, including the narrator, the actual dialogue content, associated character images, ambient background music, and various other components:
 
-![](readme_conv_ex.png)
+![A dialogue in a visual novel, with its narrator, content, characters, background image, background music, and the previous and next dialogue](readme_conv_ex.webp)
 
 Ultimately, the team opted for a design inspired by doubly linked list, but implemented using dictionary (HashMap for Java forks). This approach not only facilitated easier access to the data but also  streamlined the saving process, enabling compatibility with formats like JSON or YAML. This method preserved readability while efficiently  managing the dialogue. Today, the current system closely resembles our initial design, with only a few subtle refinements:
 
 ```yaml
 compiler: ...
 dialogues:
-  dialog1:
     head:
       background_image: bg1.jpg
       background_music: bgm1.mp3
@@ -48,9 +52,6 @@ dialogues:
       previous: head
     ~02:
     ...
-  dialog2:
-    ...
-  ...
 id: 1
 language: English
 ```
@@ -66,8 +67,6 @@ Here is a simple example of a VNS script:
 ```vns
 [id]1
 [language]English
-
-[section]dialog_example
 
 [bgi]bg1.png
 [display]character1.png character2.png

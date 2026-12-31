@@ -6,6 +6,9 @@ on:
 jobs:
     build:
         runs-on: ${{ matrix.os }}
+        env:
+            # without this, the wheel will not work on older versions of macOS, even though its name says 11.0
+            MACOSX_DEPLOYMENT_TARGET: '11.0'
         steps:
         -   name: Checkout code
             uses: actions/checkout@v4
@@ -15,12 +18,28 @@ jobs:
             uses: actions/setup-python@v5
             with:
                 python-version: ${{ matrix.python-version }}
-        -   name: Install linpgtoolbox
+        -   if: runner.os != 'Linux'
+            name: Install linpgtoolbox
             run: pip install linpgtoolbox
-        -   name: Compile and pack
+        -   if: runner.os != 'Linux'
+            name: Compile and pack
+            # PowerShell, which is the default on Windows, will continue to pack even if it failed to compile
+            shell: bash
             run: |
                 linpgtb --compile vns-python
                 linpgtb --pack vns-python
+        -   if: runner.os == 'Linux'
+            name: Compile and pack for Linux
+            # a wheel does not work on systems that are older than the one that it was built on, so use an older one
+            run: >-
+                docker run --rm -v "$PWD:/vns" -w /vns quay.io/pypa/manylinux_2_28_x86_64
+                bash vns-python/build_linux.sh ${{ matrix.python-version }}
+        -   name: Test the wheel
+            shell: bash
+            # -P is needed to import the installed wheel, instead of the source folder next to tests.py
+            run: |
+                pip install vns-python/dist/*.whl
+                python -P vns-python/tests.py
         -   if: success()
             name: Upload wheel artifacts
             uses: actions/upload-artifact@v4
@@ -39,6 +58,7 @@ jobs:
                 - '3.12'
                 - '3.13'
                 - '3.14'
+                - '3.15'
     combine:
         needs: build
         runs-on: ubuntu-latest

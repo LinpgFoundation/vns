@@ -1,3 +1,8 @@
+---
+title: "[block] Tag: Prevent Going Back"
+description: "Use the [block] tag to prevent players from returning to the previous dialogue in a visual novel script."
+---
+
 # Block:
 
 Prevents the player from returning to the previous conversation.
