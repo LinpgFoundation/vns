@@ -17,6 +17,9 @@ add_subdirectory(extern/json)
 # Add the json-schema-validator library
 add_subdirectory(extern/json-schema-validator)
 
+# Scripts can be compiled with multiple threads, which need a separate library on older versions of Linux
+find_package(Threads REQUIRED)
+
 # Add source to this project's executable.
 add_executable(vns ${SOURCES} vns.cpp vns.hpp scriptProcessor.cpp naming.cpp naming.hpp dialogue.hpp dialogue.cpp
         dialogueNext.hpp dialogueNext.cpp scriptProcessor.hpp functions.hpp functions.cpp compiler.hpp compiler.cpp
@@ -25,7 +28,7 @@ add_executable(vns ${SOURCES} vns.cpp vns.hpp scriptProcessor.cpp naming.cpp nam
         tests.hpp tests.cpp
         schema.hpp tags.hpp version.cpp)
 
-target_link_libraries(vns PRIVATE nlohmann_json::nlohmann_json nlohmann_json_schema_validator)
+target_link_libraries(vns PRIVATE nlohmann_json::nlohmann_json nlohmann_json_schema_validator Threads::Threads)
 
 set_property(TARGET vns PROPERTY CXX_STANDARD 20)
 
@@ -35,7 +38,7 @@ add_library(vns_lib STATIC ${SOURCES} scriptProcessor.cpp naming.cpp naming.hpp 
         event.cpp event.hpp expressionParser.cpp expressionParser.hpp number.cpp number.hpp operation.hpp
         validator.hpp validator.cpp schema.hpp tags.hpp)
 
-target_link_libraries(vns_lib PRIVATE nlohmann_json::nlohmann_json nlohmann_json_schema_validator)
+target_link_libraries(vns_lib PRIVATE nlohmann_json::nlohmann_json nlohmann_json_schema_validator Threads::Threads)
 
 set_property(TARGET vns_lib PROPERTY CXX_STANDARD 20)
 
