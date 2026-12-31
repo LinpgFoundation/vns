@@ -50,6 +50,9 @@ jobs:
         name: Python (${{ matrix.os }})
         runs-on: ${{ matrix.os }}
         timeout-minutes: 20
+        env:
+            # same as build.yml, so the wheel that is tested here is the same as the one that will be released
+            MACOSX_DEPLOYMENT_TARGET: '11.0'
         steps:
         -   name: Checkout code
             uses: actions/checkout@v7
@@ -58,12 +61,18 @@ jobs:
         -   name: Set up Python
             uses: actions/setup-python@v7
             with:
-                python-version: '3.14'
-        -   name: Build wheel
+                python-version: '3.15'
+        -   if: runner.os != 'Linux'
+            name: Build wheel
             run: |
                 pip install linpgtoolbox
                 linpgtb --compile vns-python
                 linpgtb --pack vns-python
+        -   if: runner.os == 'Linux'
+            name: Build wheel for Linux
+            run: >-
+                docker run --rm -v "$PWD:/vns" -w /vns quay.io/pypa/manylinux_2_28_x86_64
+                bash vns-python/build_linux.sh 3.15
         -   name: Run tests
             # -P is needed to import the installed wheel, instead of the source folder next to tests.py
             run: |
